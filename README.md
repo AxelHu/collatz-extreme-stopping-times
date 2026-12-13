@@ -1,4 +1,19 @@
-# A lower bound for extreme finite Collatz stopping times
+# Collatz-type maps: proofs and Lean formalizations
+
+This repository contains two independently buildable Lean projects.
+Each has a mathematical proof guide, a theorem file and pinned dependencies.
+
+| Map | Result | Read | Verify |
+| --- | --- | --- | --- |
+| $3x+1$ | Extreme finite stopping times in every large multiplicative interval | [Proof](Proof.md) | [Theorems](ExtremeStopping.lean) · [Build](#check-it) |
+| $5x+1$ | Uniform growth of the full integer preimage tree at exact depth, including Kontorovich–Lagarias Conjecture 7.1 | [Proof](five-x-plus-one/Proof.md) | [Theorems](five-x-plus-one/FiveTree.lean) · [Build](five-x-plus-one/README.md#verification) |
+
+Run the first project at the repository root and the second in
+[`five-x-plus-one/`](five-x-plus-one/). The original $3x+1$ paths are
+unchanged. Neither theorem settles the Collatz conjecture or the
+unrestricted height-counting problem for $5x+1$ (Conjecture 7.2).
+
+## A lower bound for extreme finite Collatz stopping times
 
 A Lean 4 proof for the **shortcut map**: on even inputs divide by two;
 on odd inputs apply $(3n+1)/2$ in one step. Write $\tau(b)$ for the
