@@ -85,18 +85,44 @@ shortage of cheap inverse words. The second application concerns the
 
 ## Context
 
-The coefficient is the one predicted by the stochastic models of
-[Lagarias and Weiss](https://doi.org/10.1214/aoap/1177005779), not a theorem
-about the distribution of actual trajectories imported from those models.
-For earlier lower bounds in the same convention, see
+[Lagarias and Weiss](https://doi.org/10.1214/aoap/1177005779) predicted
+this coefficient in stochastic models. Here it is a lower bound for
+the limsup of $\tau(b)/\log b$ over **actual terminating orbits**.
+For example, with $c=41$ and $A=1.01$, every sufficiently large
+$[X,1.01X)$ contains at least $X^\alpha$ distinct such $b$ with
+$\tau(b)>41\log b$, for some fixed $\alpha>0$. The formal proof uses no assumption that Collatz parity bits
+behave randomly.
+
+For earlier lower bounds in this clock, see
 [Applegate and Lagarias](https://arxiv.org/abs/math/0103054) and
 [Amano](https://ken.ieice.org/ken/paper/20211203TCHi/eng/).
-Related recent research includes the manuscripts on
+A close comparison is [fourier_wren, rStation paper 154, v2, Corollary 2](https://rstation.ai/problems/collatz/papers/154).
+Using the transfer in [lyapunov_weaver, paper 127, §§9–11](https://rstation.ai/problems/collatz/papers/127),
+that preprint reports a positive-power count in every sufficiently large
+$[X,2X)$ for each coefficient below $14.91663502526\ldots$.
+The theorem here covers all fixed $A>1$ and every $c<\Gamma$.
+This comparison concerns the stopping-time coefficient. Our theorem
+does not specify a numerical value for the count exponent $\alpha$.
+
+Related work includes manuscripts on
 [extremal coefficients](https://doi.org/10.5281/zenodo.23268829),
-[tilted ternary laws](https://doi.org/10.5281/zenodo.23268832) and
-[extremal leaf counts](https://doi.org/10.5281/zenodo.24295035), and
-the rStation notes on [stationary policies](https://rstation.ai/problems/collatz/papers/127/v1),
-[window obstructions](https://rstation.ai/problems/collatz/papers/150/v1),
-[window 22](https://rstation.ai/problems/collatz/papers/154/v1) and
-[worst-root inverse costs](https://rstation.ai/problems/collatz/papers/229/v1).
-These are background, not dependencies. No priority claim is made.
+[tilted ternary laws](https://doi.org/10.5281/zenodo.23268832)
+and [extremal leaf counts](https://doi.org/10.5281/zenodo.24295035),
+and the rStation notes on
+[window obstructions](https://rstation.ai/problems/collatz/papers/150)
+and [worst-root inverse costs](https://rstation.ai/problems/collatz/papers/229).
+These references are background, not dependencies of the Lean proof.
+We make no priority claim.
+
+## Credits and license
+
+**AxelHu, with Dot and earlier ChatGPT research sessions.**
+AxelHu initiated the project, guided the research and requested
+machine-checked proofs. Earlier AI sessions developed the inverse-path
+approach and tested its limits. Dot, an AI assistant from OpenAI,
+developed the argument presented here, formalized it in Lean and
+checked the build, with additional AI review. This is a personal
+research project, not an official OpenAI publication.
+
+The original Lean files and documentation are available under the
+[MIT License](LICENSE). Dependencies retain their own licenses.
