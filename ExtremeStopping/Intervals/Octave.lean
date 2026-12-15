@@ -54,11 +54,11 @@ private theorem floor_move {k i : ℤ} {K J : ℝ} (hK : |(k : ℝ)| ≤ K)
 
 /-- A single small positive lattice step suffices: round both clocks, then
 correct the bounded phase error by a uniformly bounded integer multiple. -/
-theorem bounded_clock_shift (v : ℝ) {a : ℝ} (ha : 0 < a) :
-    ∃ C : ℝ, 0 < C ∧ ∀ t : ℝ, ∃ m n : ℤ,
-      |(m : ℝ) - t| ≤ C ∧ |(n : ℝ) - v*t| ≤ C ∧
-      (v * log 2 - log 3) * t + a / 4 < (n : ℝ) * log 2 - (m : ℝ) * log 3 ∧
-      (n : ℝ) * log 2 - (m : ℝ) * log 3 ≤ (v * log 2 - log 3) * t + a / 2 := by
+theorem bounded_pair_shift {a : ℝ} (ha : 0 < a) :
+    ∃ C : ℝ, 0 < C ∧ ∀ t y : ℝ, ∃ m n : ℤ,
+      |(m : ℝ) - t| ≤ C ∧ |(n : ℝ) - y| ≤ C ∧
+      (y * log 2 - t * log 3) + a / 4 < (n : ℝ) * log 2 - (m : ℝ) * log 3 ∧
+      (n : ℝ) * log 2 - (m : ℝ) * log 3 ≤ (y * log 2 - t * log 3) + a / 2 := by
   have h2 : 0 < log 2 := log_pos (by norm_num)
   have h3 : 0 < log 3 := log_pos (by norm_num)
   obtain ⟨u,w,hd,hd'⟩ := small_step ha
@@ -72,17 +72,17 @@ theorem bounded_clock_shift (v : ℝ) {a : ℝ} (ha : 0 < a) :
   let J := |(u : ℝ)| + |(w : ℝ)|
   have hJ : 0 ≤ J := by unfold J; positivity
   refine ⟨1 + K*J, by positivity, ?_⟩
-  intro t
-  let r := (v * log 2 - log 3)*t + a/2 -
-    ((⌊v*t⌋ : ℝ)*log 2 - (⌊t⌋ : ℝ)*log 3)
+  intro t y
+  let r := (y * log 2 - t * log 3) + a/2 -
+    ((⌊y⌋ : ℝ)*log 2 - (⌊t⌋ : ℝ)*log 3)
   have hlo : -R ≤ r := by
     dsimp [r,R]
-    linarith only [ha, h2, mul_le_mul_of_nonneg_right (Int.floor_le (v*t)) h2.le,
+    linarith only [ha, h2, mul_le_mul_of_nonneg_right (Int.floor_le y) h2.le,
       mul_lt_mul_of_pos_right (Int.lt_floor_add_one t) h3]
   have hhi : r ≤ R := by
     dsimp [r,R]
     linarith only [h3, mul_le_mul_of_nonneg_right (Int.floor_le t) h3.le,
-      mul_lt_mul_of_pos_right (Int.lt_floor_add_one (v*t)) h2]
+      mul_lt_mul_of_pos_right (Int.lt_floor_add_one y) h2]
   let k := ⌊r/d⌋
   have hkd : (k : ℝ)*d ≤ r := (le_div_iff₀ hd).mp (Int.floor_le _)
   have hkd' : r < ((k : ℝ) + 1)*d := (div_lt_iff₀ hd).mp (Int.lt_floor_add_one _)
@@ -98,13 +98,25 @@ theorem bounded_clock_shift (v : ℝ) {a : ℝ} (ha : 0 < a) :
     rw [Int.cast_neg, abs_neg]
     exact le_add_of_nonneg_right (abs_nonneg _)
   have hw : |(w : ℝ)| ≤ J := le_add_of_nonneg_left (abs_nonneg _)
-  refine ⟨⌊t⌋ + k*(-u), ⌊v*t⌋ + k*w, floor_move hk hu t, floor_move hk hw (v*t), ?_, ?_⟩
+  refine ⟨⌊t⌋ + k*(-u), ⌊y⌋ + k*w, floor_move hk hu t, floor_move hk hw y, ?_, ?_⟩
   · push_cast
     dsimp [r,d] at hkd' hd'
     linarith only [hkd', hd']
   · push_cast
     dsimp [r,d] at hkd
     linarith only [hkd]
+
+/-- Specialize to a fixed ray in the two-clock plane. -/
+theorem bounded_clock_shift (v : ℝ) {a : ℝ} (ha : 0 < a) :
+    ∃ C : ℝ, 0 < C ∧ ∀ t : ℝ, ∃ m n : ℤ,
+      |(m : ℝ) - t| ≤ C ∧ |(n : ℝ) - v*t| ≤ C ∧
+      (v * log 2 - log 3) * t + a / 4 < (n : ℝ) * log 2 - (m : ℝ) * log 3 ∧
+      (n : ℝ) * log 2 - (m : ℝ) * log 3 ≤ (v * log 2 - log 3) * t + a / 2 := by
+  obtain ⟨C,hC,hs⟩ := bounded_pair_shift ha
+  refine ⟨C,hC,?_⟩
+  intro t
+  rw [show (v*log 2-log 3)*t = v*t*log 2-t*log 3 by ring]
+  exact hs t (v*t)
 
 /-- Pass from a clock estimate with a fixed relative loss to the desired
 multiplicative interval; the margin on each end is in log coordinates. -/

@@ -63,12 +63,12 @@ private theorem eventually_buffer {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η) (B
     exact_mod_cast h
   · exact hfin.le.trans (mul_le_mul_of_nonneg_right (min_le_left η 1) (by positivity))
 
-/-- A single branching clock supplies an entire neighbourhood of slopes. -/
-theorem Branch.supply {B H : ℕ} {v : ℝ} (h : Branch B H) (hB : 0 < B)
+/-- A single branching clock gives a one-sided range of slopes. -/
+theorem Branch.supply_lower {B H : ℕ} {v : ℝ} (h : Branch B H) (hB : 0 < B)
     (hd : 3^B ≤ 2^H) (hv : (H:ℝ) < v * B) :
     ∃ ε : ℝ, 0 < ε ∧ ∃ δ : ℝ, 0 < δ ∧
       ∀ η : ℝ, 0 < η → ∀ᶠ m : ℕ in atTop, ∀ n : ℕ,
-        |(n : ℝ) - v*m| ≤ ε*m →
+        -(ε*m) ≤ (n : ℝ) - v*m →
         ∃ s : Finset ℕ, exp (δ*m) ≤ (s.card : ℝ) ∧
           ∀ b ∈ s, 0 < b ∧ Odd b ∧ ¬ 3 ∣ b ∧ First b 1 n ∧
             (1 - η)*(2 : ℝ)^n ≤ (b : ℝ)*3^m ∧ (b : ℝ)*3^m ≤ (2 : ℝ)^n := by
@@ -104,9 +104,8 @@ theorem Branch.supply {B H : ℕ} {v : ℝ} (h : Branch B H) (hB : 0 < B)
       rw [div_mul_eq_mul_div, le_div_iff₀ hB']
       linarith only [mul_le_mul_of_nonneg_left hm' (Nat.cast_nonneg (α:=ℝ) H)]
     have hrem' : (r : ℝ) ≤ B := by exact_mod_cast hrem.le
-    have hnm := (abs_le.mp hn).1
     have ha : (p:ℝ)*H+s+6+(6*r+13) ≤ n := by
-      linarith only [hl, hf, hp', hrem', hnm, congrArg (fun t => t*(m:ℝ)) he,
+      linarith only [hl, hf, hp', hrem', hn, congrArg (fun t => t*(m:ℝ)) he,
          mul_nonneg hε.le (Nat.cast_nonneg (α:=ℝ) m)]
     exact_mod_cast ha
   obtain ⟨hb,hηb⟩ := hbuf p r hp hrem
@@ -127,6 +126,21 @@ theorem Branch.supply {B H : ℕ} {v : ℝ} (h : Branch B H) (hB : 0 < B)
       change 1 + 3*((p:ℝ)*3^B+3^(r+2)) ≤ η * 2^s at hηb
       linarith only [hreal, mul_le_mul_of_nonneg_left hηb (by positivity : (0:ℝ)≤2^n)]
     · rw [mul_comm]; exact_mod_cast hhi
+
+/-- The original two-sided formulation follows by restriction. -/
+theorem Branch.supply {B H : ℕ} {v : ℝ} (h : Branch B H) (hB : 0 < B)
+    (hd : 3^B ≤ 2^H) (hv : (H:ℝ) < v * B) :
+    ∃ ε : ℝ, 0 < ε ∧ ∃ δ : ℝ, 0 < δ ∧
+      ∀ η : ℝ, 0 < η → ∀ᶠ m : ℕ in atTop, ∀ n : ℕ,
+        |(n : ℝ) - v*m| ≤ ε*m →
+        ∃ s : Finset ℕ, exp (δ*m) ≤ (s.card : ℝ) ∧
+          ∀ b ∈ s, 0 < b ∧ Odd b ∧ ¬ 3 ∣ b ∧ First b 1 n ∧
+            (1 - η)*(2 : ℝ)^n ≤ (b : ℝ)*3^m ∧ (b : ℝ)*3^m ≤ (2 : ℝ)^n := by
+  obtain ⟨ε,hε,δ,hδ,hs⟩ := h.supply_lower hB hd hv
+  refine ⟨ε,hε,δ,hδ,?_⟩
+  intro η hη
+  filter_upwards [hs η hη] with m hm
+  exact fun n hn => hm n (abs_le.mp hn).1
 
 /-- An exponential reserve at arbitrarily large lengths, with a fixed upper speed. -/
 def Reserve (v : ℝ) : Prop :=

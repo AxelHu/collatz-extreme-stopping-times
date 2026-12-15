@@ -1,0 +1,1113 @@
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amsthm,amssymb,microtype}
+\usepackage[margin=27mm]{geometry}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{19,65,101}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+ pdftitle={Extreme finite Collatz stopping times in every multiplicative interval},
+ pdfauthor={AxelHu, with Dot and earlier ChatGPT research sessions}]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\av}{\operatorname{avg}}
+\newcommand{\clk}{S}
+\newcommand{\T}{\mathcal T}
+\newcommand{\group}[1]{\Z/3^{#1}\Z}
+\newcommand{\unit}{\mathbf 1}
+\newcommand{\given}{\mid}
+\newcommand{\rp}[1]{\href{https://rstation.ai/problems/collatz/papers/#1}{rStation, paper #1}}
+\newcommand{\lean}[2]{\href{https://github.com/AxelHu/collatz-extreme-stopping-times/blob/main/#1}{\texttt{#2}}}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\title{\bfseries Extreme finite Collatz stopping times\\in every multiplicative interval}
+\author{AxelHu\\[2pt]\small with Dot and earlier ChatGPT research sessions}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For the Collatz map in which an odd step is $(3n+1)/2$, the
+coefficient $41.67764765\ldots$ predicted by stochastic models
+is a lower bound for the limsup of finite total stopping time
+divided by the natural logarithm of the starting integer.
+More precisely, for each smaller coefficient $c$ there is an
+$\alpha>0$ such that every sufficiently large interval $[X,AX)$
+of any fixed ratio $A>1$ contains at least $X^\alpha$ odd starts
+coprime to $3$ that first reach $1$ after more than $c\log n$ steps.
+We prove a uniform supply of short inverse words at every ternary
+target. An entropy argument first bounds the density of inverse
+words in each residue class from above. A deterministic correction
+then handles typical targets. Applying the entropy argument to a
+different quantity, the mean clock of a prescribed number of cheapest
+words, removes the exceptional targets. A further construction gives
+one exact first-hit time shared by all starting classes modulo any
+fixed integer. The theorems, including the numerical bracket, are
+formalized in Lean~4.
+\end{abstract}
+
+\section{The result}
+
+On the positive integers let
+\[
+ T(n)=
+ \begin{cases}n/2&\text{if $n$ is even},\\
+ (3n+1)/2&\text{if $n$ is odd},\end{cases}
+ \qquad
+ \tau(n)=\inf\{k\ge0:T^k(n)=1\},
+\]
+with $\inf\varnothing=\infty$. Throughout, $\log$ means the natural
+logarithm, and entropy is measured in nats. Define
+\[
+ G(t)=t\log t-(t-1)\log(t-1)\quad(t>1).
+\]
+There is a unique $u>1$ with $G(u)=\log 3$. Set
+\begin{equation}\label{eq:gamma}
+ \Gamma=\frac{u}{u\log2-\log3},\qquad
+ 41.67764765<\Gamma<41.67764766 .
+\end{equation}
+
+\begin{theorem}\label{th:main}
+For every real $c<\Gamma$ there is an $\alpha>0$ such that,
+for each $A>1$ and every sufficiently large real $X$,
+\[
+ \#\{b\in\Z\cap[X,AX):\ \gcd(b,6)=1,\quad
+             c\log b<\tau(b)<\infty\}\ \ge X^\alpha .
+\]
+The exponent can be chosen before $A$. The threshold for $X$ can
+depend on $A$ as well as on $c$.
+\end{theorem}
+
+Thus even $[X,1.01X)$ contains polynomially many genuine finite
+first hits with $\tau(b)>41\log b$ once $X$ is sufficiently large.
+The argument gives no practical threshold. It does not bound stopping
+times from above, assert the strict inequality at $c=\Gamma$, or
+establish convergence of arbitrary orbits.
+Theorem~\ref{th:shared} below also lets us prescribe a time up to
+bounded error and choose its residue class, while retaining
+polynomially many starts in \emph{each} class modulo any fixed
+integer.
+
+\paragraph{Context.}
+Lagarias and Weiss~\cite{LW} obtained this coefficient in stochastic
+models. For terminating integer trajectories Applegate and
+Lagarias~\cite{AL} proved an infinitely-often coefficient of
+$6.14316$ and discussed the prediction $41.677647\ldots$.
+Amano~\cite{Amano} reported $2/\log(4/3)=6.9521\ldots$.
+More recent manuscripts of Leen~\cite{Leen} and the rStation
+authors~\cite{Weaver,Wren} study passing from typical inverse behaviour
+to uniform statements. A useful comparison in the same clock is
+\cite[Corollary 2]{Wren}, using \cite[\S\S9--11]{Weaver}: a positive
+power count in $[X,2X)$ below the coefficient $14.916635\ldots$.
+For related results on tilted ternary laws, inverse trees and
+worst-root costs, see \cite{Tilt,Garcia,Root}.
+Our count exponent is not optimized. These references are for
+context; we make no priority claim.
+
+\paragraph{Why this number?}
+A backward step from an odd target $z$ to the previous odd integer
+has the form $(2^g z-1)/3$ with $g\ge1$ and costs $g$ steps of $T$.
+With $m$ gaps of total cost $s$, the number of unconstrained choices
+is $\binom{s-1}{m-1}$. Its logarithm per gap tends to $G(v)$ when
+$s/m\to v>1$. Integrality and continued invertibility impose roughly
+one ternary digit per gap. The equality $G(u)=\log3$ predicts the
+boundary of exponential supply. For $v$ just above $u$, the natural
+size of the start is $2^s/3^m$, giving the ratio in
+\eqref{eq:gamma} as $v$ decreases to $u$. The counting heuristic
+alone gives no reason for the special target $1$ to share the supply.
+
+\paragraph{Proof strategy.}
+We first change the coding so that the integrality conditions
+become \emph{exactly} one specified ternary residue of length $m$.
+The cost changes by at most one. A long low prefix with many legal
+words then supplies many separated translations on the high digits.
+We show that if a score grew abnormally fast on an exceptional set
+stable under these translations, its extremal strings would contain
+many almost uniform conditional blocks. At these blocks the score
+cannot keep growing fast. The two scores we use are the positive
+logarithm of a counting density and the average cost of the cheapest
+prescribed number of words. Between these applications we pay for
+occasional corrections by changes in the logarithm of the density.
+The final step constructs integral inverse paths at an exact clock
+and rules out an early visit to $1$.
+
+\section{Encoding the inverse choices}\label{sec:code}
+
+A letter is a pair $(k,e)$ with $k$ a nonnegative integer and
+$e\in\{0,1\}$. Its cost $2k+1+e$ takes every positive integer
+value exactly once. For a word $w$ let $\clk(w)$ be the sum of
+the costs and let $|w|$ denote its length. Define
+\[
+ D(\varnothing)=0,\qquad
+ D((k,e)w)=2^{\clk(w)+1+e}+3D(w).
+\]
+For $|w|=l$, say $w$ is \emph{legal} at the integer $x$ if
+\begin{equation}\label{eq:legal}
+ 2^{\clk(w)}(1+3x)\equiv D(w)+3^l\pmod{3^{l+1}}.
+\end{equation}
+We read ternary strings from the least significant digit. In particular
+$x+3^l y$ has low part $x$ of length $l$ if $0\le x<3^l$.
+As $2^{\clk(w)}\equiv D(w)+3^l\bmod 3$, each word specifies
+exactly one residue $x\bmod 3^l$.
+
+\begin{lemma}[Transport and separation]\label{lem:transport}
+If $w$ is legal at $x$ then
+\[
+ U_w(x)=\frac{2^{\clk(w)}(1+3x)-D(w)-3^l}{3^{l+1}}
+\]
+is an integer. A word $wv$, $|v|=n$, is legal at $x+3^l y$
+if and only if $w$ is legal at $x$ and $v$ is legal at
+\begin{equation}\label{eq:transport}
+ U_w(x)+2^{\clk(w)}y \pmod{3^n}.
+\end{equation}
+For distinct legal $w$ of the same length $l$ and cost $s$
+these shifts $U_w(x)$ are distinct modulo $3^n$ if $2^s\le 3^n$.
+\end{lemma}
+
+\begin{proof}
+Induction gives $D(wv)=2^{\clk(v)}D(w)+3^lD(v)$.
+The congruence for $wv$, reduced modulo $3^{l+1}$, gives the one for
+$w$ by the mod-$3$ identity for $v$. Substitution and cancellation
+of $3^l$ then give \eqref{eq:transport}.
+
+Write $w=((k_i,e_i))_{i=1}^l$ and $s_i=\sum_{h\le i}(2k_h+1+e_h)$.
+Then
+\[
+ D(w)=\sum_{i=1}^l3^{i-1}2^{a_i},\qquad a_i=s-s_i+1+e_i.
+\]
+Here $s-a_1=2k_1$, $a_i-a_{i+1}=1+e_i+2k_{i+1}>0$ and
+$a_l=1+e_l$. Thus the $2$-adic valuation gives $a_l$; subtract the
+last summand and repeat. The differences, $a_l$ and $s-a_1$
+recover the entire word. Also $0\le D(w)<2^s3^l$. A collision
+of shifts modulo $3^n$ would give equal biases modulo $3^{n+l+1}$,
+hence equal biases and equal words.
+\end{proof}
+
+\begin{example}
+The one-letter costs $1,3,5$ have respective legal residues
+$2,1,0$ modulo $3$; adding six to any of the costs preserves the
+residue. After a fixed legal prefix, the multiplier
+$2^{\clk(w)}$ in \eqref{eq:transport} is invertible modulo every
+power of $3$. Consequently at every length $l$ and every target
+there are at least $2^l$ legal words of cost at most $11l$.
+\end{example}
+
+\section{Why large translated families force uniform blocks}
+\label{sec:entropy}
+
+Write $H(X)$, $H(X\mid Y)$ and $I(X;Y\mid C)$ for the Shannon entropy,
+conditional entropy and conditional mutual information of finite
+random variables. Conditional quantities are averaged over the
+conditioning data unless a particular value is specified. We use
+the chain rule, the fact that conditioning cannot increase entropy
+on average, the bound by log cardinality, and the criterion for
+independence by zero mutual information.
+
+\begin{lemma}[A single block]\label{lem:local}
+Fix $D\ge1$, $\lambda>0$, $\delta>0$. Let $U,V$ take values in
+$\group{D}$ and $Z=U+V+b$ for a fixed $b$ in that group.
+There is an $\varepsilon_0>0$, depending only on the three fixed
+parameters, such that if
+\[
+ H(U\bmod3)\ge\lambda,\qquad
+ I(U;V)+I(U;Z)\le\varepsilon_0,
+\]
+then the law of $Z$ is within total variation $\delta$ of uniform.
+\end{lemma}
+
+\begin{proof}
+At zero information loss, $V$ is independent of $U$ and so is $Z$.
+The translates of the law of $V$ by $u+b$ must therefore all agree
+as $u$ runs through the support of $U$. Two such $u$ differ by a
+unit modulo $3$, hence their difference generates the entire cyclic
+group. Thus $V$ and $Z$ are uniform. The approximate assertion follows
+by compactness of the probability simplex and continuity of entropy,
+as there are only finitely many $b$.
+\end{proof}
+
+\begin{lemma}[A positive fraction of blocks]\label{lem:grid}
+Let $U,V$ take values in $\group{n}$, put $Z=U+V$ and allow
+auxiliary data $C$. Suppose along a sequence $n\to\infty$ that,
+for a fixed $\kappa>0$,
+\begin{equation}\label{eq:squeeze}
+ H(U\given C)\ge\kappa n,\quad I(U;V\given C)=o(n),
+ \quad H(Z\given C)\le H(V\given C)+o(n).
+\end{equation}
+For any fixed $D\ge1$ and $\delta>0$, there is a partition of the
+digits into consecutive $D$-trit blocks and two end fragments of
+length less than $D$ such that
+\[
+ \sum_{\text{full blocks }i}
+  \Pr\bigl(\mathcal L(Z_i\given\mathcal H_i)
+       \text{ is within }\delta\text{ of uniform}\bigr)
+ \ \ge\ \frac{\kappa}{8\log3}\,\frac nD
+\]
+for all sufficiently large $n$. Here $Z_i$ is the block and the
+history $\mathcal H_i$ contains $C$ and all strictly lower digits
+of both $U$ and $V$.
+\end{lemma}
+
+\begin{proof}
+First use any partition including the end fragments. Index the
+pieces from low to high; write $U_i,V_i$ for their digits. The
+joint chain rule gives
+\begin{align*}
+ \sum_i H(U_i\given\mathcal H_i)&\ge H(U\given V,C),\\
+ \sum_i H(V_i\given\mathcal H_i)&\ge H(V\given U,C),\\
+ \sum_i I(U_i;V_i\given\mathcal H_i)&\le I(U;V\given C).
+\end{align*}
+In the last inequality, subtract the joint entropy from the two
+marginal sums, each bounded above by its own chain rule.
+Moreover $\sum_i H(Z_i\given\mathcal H_i)\le H(Z\given C)$
+since the lower digits of $Z$ are already known. The carry into
+the current block is also known, so
+\[
+ I(U_i;Z_i\given\mathcal H_i)
+   =I(U_i;V_i\given\mathcal H_i)+H(Z_i\given\mathcal H_i)
+                          -H(V_i\given\mathcal H_i).
+\]
+It follows from \eqref{eq:squeeze} that the sum of both
+nonnegative information losses is $o(n)$, for every partition.
+
+Use the first inequality for single trits. Their conditional
+entropies sum to at least $\kappa n-o(n)$. At each digit the conditioning data at its own start are the
+same for all partitions that put a boundary there. Averaging
+over the $D$ possible offsets, and losing at most $D$ final trits,
+gives an offset at which the first-trit entropies on full blocks
+sum to at least $\kappa n/(2D)$. Since these entropies are at most
+$\log3$, the expected number of blocks where the conditional law
+at the realized history has first-trit entropy at least $\kappa/4$
+is at least $\kappa n/(4D\log3)$. The expected number where the
+two local losses sum to more than the fixed $\varepsilon_0$ from
+Lemma~\ref{lem:local} is $o(n)$, by Markov's inequality with $D$
+fixed. Applying that lemma at the remaining histories proves the
+claim. Crucially the proportion does not shrink with $D$.
+\end{proof}
+
+\section{An extremal principle}\label{sec:price}
+
+We isolate the common argument used for both scores. A parameter
+$\theta$ chooses a family of nonnegative real scores $P^\theta_j$
+on $j$ ternary digits, for $j=0,1,\ldots$. The score at zero is
+zero. Scores along a string are always computed on its low prefixes.
+An allowed length may be any positive integer, or a multiple of
+a fixed integer; at such lengths suppose
+\[
+ a=\limsup_{j\to\infty}\ \sup_{\theta,x} P^\theta_j(x)/j
+\]
+is finite and positive. A sequence of strings at allowed lengths
+is called extremal if $P^\theta_j(x)\ge (a-o(1))j$. Choices of
+$\theta$ can vary with length but will be fixed within a family.
+
+\begin{proposition}[Incompatible saving and expansion]\label{prop:squeeze}
+Assume that every one-trit increment is bounded above by a constant
+$K$, uniformly in $\theta$. The following two properties cannot
+both hold.
+
+\smallskip\noindent
+\textbf{Saving.} There is a $g>0$ such that for every sufficiently
+small $\epsilon>0$ one can choose a fixed $D$ with the following
+property. At any history of any length, for the positive part
+$F$ of the increment over the next $D$ digits,
+\[
+ \sup F\le (a+\epsilon)D,\qquad
+                 \av_{\text{uniform block}} F\le(a-g)D .
+\]
+
+\smallskip\noindent
+\textbf{Expansion.} At every sufficiently large allowed length $m$
+use a split $m=l+n$ into allowed lengths proportional to $m$.
+Fix the parameter for the full family. For strings $x+3^l y$
+with full score $(a+o(1))m$, the low prefix is extremal for a
+fixed low parameter. One can specify:
+\begin{enumerate}
+\item a label $J$ with $\exp(o(n))$ possibilities;
+\item a transformed high string $V$, from which $y$ is recoverable
+given $x,J$;
+\item a set of at least $\exp(2\kappa n)$ shifts $u\in\group{n}$,
+for some fixed $\kappa>0$, all giving extremal high strings $u+V$
+for a fixed high parameter.
+\end{enumerate}
+The shifts belong to a menu determined by $x,J$ with cardinality
+at most $\exp(o(n))$ times the size of that set. The retained
+set itself may depend on $y$. The parameters for the two parts
+can depend on the full parameter and length but not on the
+particular string. The estimates are uniform over families as
+their full score deficits per digit go to zero.
+\end{proposition}
+
+\begin{proof}
+Let $R$ be the largest limiting logarithmic rate of a family of
+extremal strings with a single parameter at each length. More
+formally, using $\log0=-\infty$ here, take the limit as $\eta\downarrow0$ of
+\[
+ \limsup_{m\to\infty}\frac1m\log\!
+ \left(\max_\theta\#\{w:P_m^\theta(w)\ge(a-\eta)m\}\right)
+\]
+over allowed lengths. It belongs to $[0,\log3]$ by the definition
+of $a$. A diagonal choice attains this rate along a sequence with
+deficits per digit tending to zero. Conversely every such family
+has upper rate at most $R$.
+
+Choose a uniform input from an attaining family and perform the
+split in the hypothesis. Let $C=(x,J)$ and choose $U$ uniformly
+among the retained shifts conditional on the input. Write $Z=U+V$.
+The entropy of $C$ is at most $Rl+o(n)$ by low extremality. Since
+$(C,V)$ recovers the input, $H(V\given C)\ge Rn-o(n)$. High
+extremality gives $H(Z\given C)\le Rn+o(n)$. Also
+$H(U\given C,V)\ge2\kappa n$, and subtracting this entropy from
+$H(U\given C)$ loses at most the expected logarithm of the ratio
+of menu size to retained size. Thus \eqref{eq:squeeze} holds,
+without assuming independence.
+
+Set $\rho=\kappa/(8\log3)$, take $\epsilon<\rho g/4$, use the
+resulting $D$, and choose $\delta$ so small that total variation
+$\delta$ changes the uniform mean bound for $F$ by at most $gD/2$.
+Apply Lemma~\ref{lem:grid} to $Z$. At each history of the two
+addends, the score increment function of the next $Z$-block is
+fixed because the low $Z$-digits are fixed. On the good histories
+its expected positive part is at most $(a-g/2)D$; elsewhere use
+$(a+\epsilon)D$. The fragments cost at most $2KD$. Telescoping
+and discarding negative increments gives
+\[
+ \E P_n^{\rm high}(Z)
+ \le (a+\epsilon)n-\rho gn/2+2KD .
+\]
+This contradicts extremality as $n\to\infty$.
+\end{proof}
+
+\section{The first score: concentration of legal words}
+\label{sec:flat}
+
+Fix a positive width $d$, a menu size $M\ge3^d$ and a clock cap
+$L$. Each menu consists of $M$ distinct words of length $d$ with
+a common cost at most $L$, which can vary between menus. A table
+$\theta$ is any sequence of such menus; assume the collection
+nonempty. Denote by $\rho_b^\theta(x)$ the number of legal
+concatenations at $x$ obtained by choosing one word from each of
+the first $b$ menus, divided by $(M/3^d)^b$. This density has
+mean one on $bd$ digits, and $\rho_0^\theta=1$.
+
+\begin{proposition}[Uniform flatness]\label{prop:flat}
+For fixed $d,M,L$,
+\[
+ \sup_{\theta,x}\log\max(1,\rho_b^\theta(x))=o(b).
+\]
+\end{proposition}
+
+\begin{proof}
+For $l=bd$ and a low string $x$, let $\mathcal W(x)$ denote
+the legal concatenations from the first $b$ menus. The tail
+table is denoted by a prime. By Lemma~\ref{lem:transport},
+\begin{equation}\label{eq:product}
+ \rho_{b+m}^\theta(x+3^l y)=\rho_b^\theta(x)
+ \av_{w\in\mathcal W(x)}
+   \rho_m^{\theta'}(U_w(x)+2^{\clk(w)}y),
+\end{equation}
+where the right side is zero if the low fibre is empty.
+In particular the mean over $y$ equals $\rho_b^\theta(x)$.
+
+Let $P_j^\theta=\log\max(1,\rho_{\lfloor j/d\rfloor}^\theta)$,
+using the completed menus only. The one-step gain is at most
+$d\log3$, since the density factor of one menu is at most $3^d$.
+Use multiples of $d$ as allowed lengths. Suppose the limsup of
+maximal scores per digit is $a>0$.
+
+For $D=md$ sufficiently large the gain over $D$ digits is at most
+$(a+\epsilon)D$ by \eqref{eq:product}, since the tail is itself
+an admissible table. This bound also holds starting inside a menu:
+exactly $m$ more menus are completed. The positive gain is at most
+the new density divided by the larger of one and the old density.
+Its mean is thus at most one starting on a boundary. Conditioning
+on the already observed part of an incomplete menu can multiply
+this bound by at most $3^d$. Increasing $m$ gives the saving
+with $g=a/2$.
+
+Split at a boundary $l=bd$ with $n=md\ge Lb$ and both lengths
+proportional to the total, possible since $L$ is fixed. At an
+extremal input, \eqref{eq:product} and the uniform upper bounds
+on both scores force the low density to be $\exp(al+o(n))$
+and the average tail density to be $\exp(an+o(n))$.
+In particular $\#\mathcal W(x)\ge\exp(al+o(n))$. Each tail
+density is at most $\exp(an+o(n))$. A fraction $\exp(-o(n))$
+or larger must therefore be at least half the average: bound
+the contribution of all smaller entries by half the average
+and the remaining entries by the maximum.
+
+All low words have the same cost $s\le Lb$. Take $V=2^s y\bmod
+3^n$ and the shifts of the retained words; they are distinct by
+Lemma~\ref{lem:transport}, since $2^s\le 3^n$. The menu consists
+of the shifts of all words of $\mathcal W(x)$, and the label is
+empty. This gives expansion, contrary to
+Proposition~\ref{prop:squeeze}.
+\end{proof}
+
+Uniformity over tables will let us use this bound on \emph{each}
+output of an adaptive procedure. We will not assume that after
+conditioning on the chosen table the input remains uniform.
+
+\section{Repairing a menu and pricing a typical target}
+\label{sec:repair}
+
+Choose integers $s\ge d\ge2$ with
+\begin{equation}\label{eq:M}
+ M=\binom{s-2}{d-2}>3^d .
+\end{equation}
+The base menu comprises all $d$-letter words of cost $s$ whose
+first cost is one: the remaining $d-1$ positive costs sum to
+$s-1$. Keep $d,s$ fixed in this and the next section.
+
+\begin{lemma}[A tunable next digit block]\label{lem:pay}
+Adding the same total cost $L_0=2\cdot3^d$ to each word can
+translate the legal residues of the entire base menu by any
+prescribed element of $\group{d}$.
+\end{lemma}
+
+\begin{proof}
+For $0\le k<3^d$, add $2k$ to the first cost and
+$2(3^d-k)$ to the second. Each modified menu still has $M$
+distinct words. Only the first summand of $D$ changes:
+it goes from $2^s$ to $2^s4^{3^d-k}$. Since
+$4^{3^d}\equiv1\bmod3^{d+1}$, the legal residue in
+\eqref{eq:legal} changes by
+\[
+ (4^{3^d-k}-1)/3\pmod{3^d}.
+\]
+These shifts are all different by $v_3(4^j-1)=1+v_3(j)$ for
+$j\ge1$. Indeed a power with exponent prime to $3$ has valuation
+one after subtracting one, by the binomial expansion of $(1+3)^j$.
+Cubing a number congruent to $1\bmod3$ then increases this
+valuation by exactly one.
+\end{proof}
+
+Suppose a table has been fixed up to a block boundary where its
+density is positive. Let $f(i)$ be the density after using the
+base menu at next block $i$, divided by the current density.
+Its mean over $N=3^d$ blocks is one. Given a desired next block
+$j$, one can realize ratio $f(i)$ for \emph{any} source block
+$i$. Indeed all legal low words have the same cost $S$, so
+the residual difference when replacing $i$ by $j$ is the common
+$2^S(j-i)$. Use Lemma~\ref{lem:pay} with this translation, or
+keep the base menu when $i=j$. Only the current extension count
+is prescribed; subsequent residuals need not be preserved.
+
+\begin{lemma}[A repair budget]\label{lem:budget}
+Let $f$ be any nonnegative function of mean one on $N$ points.
+For each $\tau>0$ there is $q\ge1$ depending only on $N,\tau$
+and a map $j\mapsto g(j)$ with $f(g(j))>0$ such that
+\[
+ \av_j\left(\unit_{\{g(j)\ne j\}}-q\log f(g(j))\right)\le\tau.
+\]
+\end{lemma}
+
+\begin{proof}
+Set $\kappa=\min(1/(2N),\tau/(4N^2))$ and $q=2/\kappa$.
+If $f(i)\ge1+\kappa$ somewhere, use that $i$ for all $j$;
+$q\log(1+\kappa)\ge1$. Otherwise take $g$ to be the identity.
+Then $|f-1|\le N\kappa\le1/2$ by the mean condition. Average
+$\log f\ge f-1-2(N\kappa)^2$ and use $2qN^2\kappa^2\le\tau$.
+\end{proof}
+
+Take a uniform target of $bd$ trits and expose it one block at a
+time. At each boundary compute the preceding rule using the chosen
+table so far and, on seeing the next block, select the corresponding
+menu. Use deterministic tie breaking throughout. The fibre stays
+nonempty. Let $T_b$ be the resulting total cost and $\rho_b$ the
+resulting density. The conditional estimate of
+Lemma~\ref{lem:budget} telescopes, for each $H_0\ge L_0$, to
+\begin{equation}\label{eq:budget}
+                 \E[T_b-H_0q\log\rho_b]\le b(s+H_0\tau).
+\end{equation}
+Indeed the new menu costs at most $s+H_0\unit_{\{g(j)\ne j\}}$.
+The next trits are uniform given the past, not given the future table.
+
+\paragraph{The trimmed price.}
+Fix $C\ge\max(11,s+L_0)$ an integer. For another positive integer
+$B_0$, put
+\[
+ Q_l=2^{\lceil l/B_0\rceil},\qquad
+ P_l(x)=\text{mean cost of the cheapest $Q_l$ distinct legal
+ $l$-words at $x$},
+\]
+restricting to words of cost at most $Cl$. The example in
+Section~\ref{sec:code} ensures feasibility. At length zero take
+the empty word. The mean, as opposed to the last cost admitted,
+will make concatenation work even when the words have very
+different costs.
+
+\begin{proposition}[Typical price]\label{prop:typical}
+One can fix $C,B_0$ as above so that for uniform ternary strings
+\[
+ \limsup_{b\to\infty}\frac{\E P_{bd}}{bd}\le s/d .
+\]
+\end{proposition}
+
+\begin{proof}
+Let $h=\log(M/3^d)>0$. Choose $B_0$ with
+$\log Q_{bd}\le bh/2$ eventually, and fix $H_0\ge L_0$ with
+$H_0h/2\ge Cd$. When the repaired fibre meets the quota,
+$P_{bd}\le T_b$. Otherwise $\rho_b<Q_{bd}\exp(-bh)\le\exp(-bh/2)$,
+so $-H_0q\log\rho_b$ covers even the fallback cost $Cbd$.
+In either case
+\[
+ P_{bd}\le T_b-H_0q\log\rho_b+H_0q\log\max(1,\rho_b).
+\]
+For fixed $\tau$, the last term is $o(b)$ on every path by
+Proposition~\ref{prop:flat} with cap $s+L_0$. Take expectations,
+use \eqref{eq:budget}, let $b\to\infty$, then $\tau\downarrow0$.
+The fixed $B_0,C,H_0$ do not depend on $\tau$.
+\end{proof}
+
+\section{The second score: scarcity of cheap words}
+\label{sec:quota}
+
+\begin{theorem}[Uniform reserve]\label{th:reserve}
+With $s,d$ satisfying \eqref{eq:M} and $C,B_0$ as in
+Proposition~\ref{prop:typical},
+\[
+           \limsup_{l\to\infty}\ \sup_x P_l(x)/l\le s/d .
+\]
+Consequently, for every $v'>s/d$ there is $\lambda>0$ such that
+at all sufficiently large lengths $l$, \emph{every} ternary
+target admits at least $\exp(\lambda l)$ distinct legal words
+of cost at most $v'l$.
+\end{theorem}
+
+\begin{proof}
+Let $\mathcal Q_l(x)$ be a fixed choice of the cheapest quota
+at $x$. Since $Q_{l+n}\le Q_l Q_n$, concatenate each of these
+words with a cheapest suffix quota at the transported target.
+The resulting words are distinct, their costs satisfy the joint
+cap and trimming to the cheapest $Q_{l+n}$ cannot increase their
+mean. By \eqref{eq:transport},
+\begin{equation}\label{eq:quota}
+ P_{l+n}(x+3^l y)-P_l(x)
+ \le \av_{w\in\mathcal Q_l(x)} P_n(U_w(x)+2^{\clk(w)}y).
+\end{equation}
+
+Use $P_l$ as the score at all lengths. Its one-step gain is at most
+$C$. Suppose the limsup $a$ of its maximal rate exceeds $s/d$.
+For large $D$ use \eqref{eq:quota} with $n=D$. Every summand
+is at most $(a+\epsilon)D$, and its mean over uniform $y$ equals
+$\E P_D$, since the multiplier is invertible. The right side is
+nonnegative, so it also bounds the positive part of the gain.
+Taking a large multiple of $d$ for $D$ gives the saving, by
+Proposition~\ref{prop:typical}, with $g=(a-s/d)/2$.
+
+Split a long word into proportional parts with $n\ge Cl$.
+For an extremal input, \eqref{eq:quota} forces the low price
+to be $al+o(n)$ and the average on the right to be $an+o(n)$.
+Since each term is bounded above by $an+o(n)$, at least half
+the residuals have price $an+o(n)$ with a possibly enlarged
+uniform error. For instance, subtract all prices from the common
+upper bound and take at most twice the mean deficit.
+Group those good words by cost and retain a largest group of
+cost $J$. There are at most $Cl+1$ choices of $J$, so the group
+has size at least $Q_l/(2(Cl+1))$, still exponential in $n$.
+Take $V=2^J y$, and the full menu of shifts from words of cost
+$J$ in $\mathcal Q_l(x)$. The shifts are distinct by
+Lemma~\ref{lem:transport}. The retained set loses at most a factor
+$2(Cl+1)$ in cardinality and its sums with $V$ are extremal.
+This gives expansion with $J$ as the auxiliary label.
+Proposition~\ref{prop:squeeze} excludes the proposed $a$.
+
+Finally choose $v''$ with $s/d<v''<v'$. For large $l$ the mean
+cost is at most $v''l$, so a fraction at least $1-v''/v'$
+of the quota has cost at most $v'l$. This proves the reserve.
+\end{proof}
+
+\section{From the code to integer inverse paths}\label{sec:integer}
+
+Call a positive odd integer not divisible by $3$ a live target.
+An inverse gap of length $g\ge1$ takes a live target $z$ to
+$z'=(2^g z-1)/3$ when this is integral and not divisible by~$3$.
+It is then positive and odd. Its forward orbit goes to $z$ in
+$g$ steps, the first odd and the rest even. A chain of $k$ such
+gaps is said to have clock $t$ if the gaps sum to $t$.
+
+\begin{lemma}[Reading the code]\label{lem:native}
+Choose $e_0\in\{0,1\}$ such that $2^{1+e_0}z=1+3x$.
+For each legal word $w=((k_i,e_i))_{i=1}^l$ at $x$, the gaps
+\[
+                 g_i=2k_i+1+e_{i-1}\qquad (1\le i\le l)
+\]
+give successive live targets, with clock $\clk(w)+e_0-e_l$.
+At fixed $z,l,\clk(w),e_l$ distinct legal words give distinct
+endpoints.
+\end{lemma}
+
+\begin{proof}
+For a first letter $(k,e)$ followed by $v$, insert the expression
+for $1+3x$ in \eqref{eq:legal}. The resulting congruence is
+\[
+ 2^{\clk(v)+1+e}\big(2^{2k+1+e_0}z-1\big)
+           \equiv 3(D(v)+3^{|v|})\pmod{3^{|v|+2}} .
+\]
+The parenthesis is divisible by $3$, and division by $3$ leaves
+the same congruence for $v$, now at the new target $z'$ with bit
+$e$. It implies $2^{1+e}z'\equiv1\bmod3$, so $z'$ is live.
+Iterating proves the gap description. The exact identity at the
+final endpoint $b$ is
+\[
+ 2^{\clk(w)+1+e_0}z=D(w)+3^l\,2^{1+e_l} b .
+\]
+The injectivity proved in Lemma~\ref{lem:transport} now gives
+the last assertion.
+\end{proof}
+
+\begin{lemma}[Padding]\label{lem:pad}
+From every live target one may take one admissible gap in any
+six consecutive positive lengths. Two admissible gaps can realize
+any prescribed total clock $t\ge13$.
+\end{lemma}
+
+\begin{proof}
+Powers of $2$ run through the units modulo $9$ in six steps,
+so choose $2^g z\equiv1\bmod3$ but not $1\bmod9$. For two
+gaps $i,j$ with $i+j=t$, require
+\[
+             2^t z\equiv2^j+3\pmod9,\qquad
+             2^t z\not\equiv2^j+3\pmod{27}.
+\]
+Since $2^t z-3$ is a unit modulo $9$, two choices six apart
+for $i$ between $1$ and $12$
+satisfy the first congruence; at most one fails the second
+condition since $2^6\not\equiv1\bmod27$. The first congruence
+implies $2^i z\equiv1\bmod3$ and
+$2^j(2^i z-1)/3\equiv1\bmod3$. The intermediate target is
+therefore a unit, and the last is a unit by the second condition.
+\end{proof}
+
+\begin{proposition}[Two branches at a fixed clock]\label{prop:branch}
+For every $v>u$ there exist positive integers $B,H_0$ with
+$\log3/\log2<H_0/B<v$ such that every live target admits
+two distinct live inverse endpoints with exactly $B$ gaps
+and clock $H_0$.
+\end{proposition}
+
+\begin{proof}
+We have $G'(t)=\log(t/(t-1))>0$, $G(1+)=0$ and $G(t)\to\infty$.
+Also $G(t)=t\,h(1/t)$ for binary entropy $h$ in nats; hence
+$G(\log3/\log2)<\log3$ since $1/t\ne1/2$ there. In particular
+$u>\log3/\log2$. Take $t_0\in(u,v)$, and let $s/d$ tend to
+$t_0$ with $d\to\infty$. Stirling's formula gives
+\[
+       \frac1d\log\binom{s-2}{d-2}\longrightarrow G(t_0)>\log3 .
+\]
+Fix one such pair satisfying \eqref{eq:M} with $s/d<v$ and
+choose $s/d<v'<v$.
+
+Take a large fixed reserve length $l$ from Theorem~\ref{th:reserve}
+and put $B=l+2$. Choose an integer $H_0$ so that $H_0/B$ lies
+in a fixed closed interval of positive length inside
+$(\max(v',\log3/\log2),v)$. For every live target, the reserve
+read by Lemma~\ref{lem:native} gives more than $2(H_0+1)$
+words with actual clocks at most $v'l+1\le H_0-13$.
+Two agree in their actual clock and last bit, hence also in code
+cost. They have distinct endpoints. Extend by two gaps to the
+prescribed common clock using Lemma~\ref{lem:pad}. The extended
+endpoints are still distinct, since iterating forward for their
+common padding time recovers the unpadded endpoints.
+\end{proof}
+
+\section{Placing first hits}\label{sec:placement}
+
+For a segment of $k$ inverse gaps with clock $t$, starting at $z$
+and ending at $b$, let $t_i$ be the partial gap sums. Directly
+iterating $3z_i=2^{g_i}z_{i-1}-1$ gives
+\begin{equation}\label{eq:buffer}
+ 0\le z-3^k2^{-t}b
+      =\sum_{i=1}^k3^{i-1}2^{-t_i}\le3^k .
+\end{equation}
+A forward step has value at most three times the input if odd,
+and at most the input if even. Thus any point in the segment is at
+least $z/3^k$. In particular if $z>3^k$ none can equal $1$.
+
+\begin{lemma}[Supply at an exact time]\label{lem:supply}
+Fix $v>u$ and $B,H_0$ as in Proposition~\ref{prop:branch}.
+For large integers $m$ and $n=vm+O(1)$ there are at least
+$2^{\lfloor(m-3)/B\rfloor}$ distinct live integers $b$ with
+$\tau(b)=n$ and
+\[
+                     b=(1+o(1))\, 2^n3^{-m}.
+\]
+The errors are uniform on any fixed range of $n-vm$.
+\end{lemma}
+
+\begin{proof}
+Set $p=\lfloor(m-3)/B\rfloor$, $r=m-3-pB$. Start backwards
+at $1$ and choose a first gap $q=\epsilon m+O(1)$ by
+Lemma~\ref{lem:pad}, for a fixed $0<\epsilon<v-H_0/B$.
+Its endpoint $z=(2^q-1)/3$ reaches $1$ for the first time
+at $q$: it is greater than $1$ for large $m$ and its other
+intermediate values are powers of $2$ greater than $1$.
+
+Next use $p$ branching blocks of $B$ gaps with clock $H_0$.
+Take $r$ single gaps of lengths at most six, then use two
+gaps to fill the remaining time exactly. The padding time
+is at least $13$ for large $m$ because
+$n-q-pH_0-6r\to+\infty$. The total number of gaps is
+$1+pB+r+2=m$. Endpoints separated by a branching choice
+remain distinct at every subsequent common block time by
+forward determinism. The same argument applies after the final
+$r+2$ gaps, whose total clock is common. This gives $2^p$ starts.
+
+Since $2^{H_0}/3^B>1$, \eqref{eq:buffer} shows inductively
+that the height after $j$ blocks is at least $z-j3^B$.
+The exponential $z$ exceeds $p3^B+3^{r+2}$ for all large $m$.
+Thus each block starts above $3^B$ and the final segment above
+$3^{r+2}$. There are no early hits of $1$. On composing
+\eqref{eq:buffer}, errors from successive blocks are multiplied
+by powers of $3^B2^{-H_0}<1$, so
+\[
+  0\le 1-3^m2^{-n}b
+      \le 2^{-q}\bigl(1+3(p3^B+3^{r+2})\bigr)=o(1).
+\]
+This proves both assertions.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:main}]
+By continuity choose $v>u$ close enough that with
+$\Delta=v\log2-\log3>0$ we have $v/\Delta>c$.
+Fix $B$ from Proposition~\ref{prop:branch} and take, for instance,
+$\alpha=(\log2)/(2B\Delta)>0$. Now fix $A>1$ and put $w=\log A$.
+We choose integer clocks with
+\[
+ m=(\log X)/\Delta+O_A(1),\quad n=vm+O_A(1),\quad
+ \log X+w/3\le n\log2-m\log3\le\log X+2w/3 .
+\]
+Indeed, start with the rounded values of $(\log X)/\Delta$ and
+$v(\log X)/\Delta$ for $m,n$ respectively. The initial logarithmic
+position differs from $\log X$ by a bounded amount.
+Irrationality of $\log3/\log2$ gives integers $i,j$ with
+$0<i\log2-j\log3<w/3$ by the pigeonhole principle. Adding a
+bounded integer multiple (possibly negative) of $(j,i)$ to $(m,n)$ puts the position
+in the desired interval. The multiple can depend on $X$ but its
+bound depends only on the fixed parameters.
+
+Lemma~\ref{lem:supply} now gives at least $X^\alpha$ starts for
+all sufficiently large $X$. The fixed positive logarithmic margin
+places them in $[X,AX)$, and uniformly over these starts
+$\tau(b)/\log b=n/\log b\to v/\Delta>c$.
+\end{proof}
+\section{A common stopping time in every starting class}\label{sec:classes}
+
+The same inverse supply gives more than an inequality on the stopping
+time. We may prescribe a target time up to a bounded error, require a
+congruence on the actual time, and attain that time in every starting
+class simultaneously. The starts themselves need not be live: for
+example, the prescribed class can consist of even integers.
+
+\begin{theorem}[Shared exact clocks]\label{th:shared}
+Fix
+\[
+             1/\log 2<r\le R<\Gamma .
+\]
+There exists $\alpha>0$ with the following property. Given $A>1$
+and a positive integer $h$, there is $L>0$ such that for every positive
+integer $q$ and every sufficiently large real $X$, the following holds.
+For each real $Y\in[r\log X,R\log X]$ and each $e\bmod h$, there is an
+integer $n$ with $|n-Y|\le L$ and $n\equiv e\pmod h$ such that
+\[
+ \#\{b\in\Z\cap[X,AX): b\equiv c\pmod q,\ \tau(b)=n\}
+      \ \ge X^\alpha\qquad\text{for every }c\bmod q .
+\]
+Thus $n$ is chosen before $c$. The threshold for $X$ may depend on $q$;
+the error bound $L$ does not.
+\end{theorem}
+
+\begin{corollary}\label{cor:classes}
+For every $c_0<\Gamma$ there exists $\alpha>0$ such that for each
+$A>1$ and all positive integers $q,h$, every sufficiently large $X$
+has the following property. In each time class $e\bmod h$ there is
+one $n$ for which every class modulo $q$ contains at least $X^\alpha$
+starts $b\in[X,AX)$ with $\tau(b)=n>c_0\log b$.
+\end{corollary}
+
+\begin{proof}
+Choose $r=R$ strictly between $\max(c_0,1/\log 2)$ and $\Gamma$.
+For $Y=r\log X$ the theorem gives $n=r\log X+O(1)$, whereas
+$\log b=\log X+O_A(1)$ uniformly on the interval.
+\end{proof}
+
+\subsection{A fixed entrance from each class}
+
+Monks, Monks, Monks and Monks~\cite[Theorem~4.1]{MMMM} give a
+modulus-dependent bound on the number of odd inverse steps to reach a
+progression. Here we need an exact elapsed time and control of the scale
+factor, not just reachability.
+
+\begin{lemma}[Entrance]\label{lem:entrance}
+For each $q\ge1$ there is a fixed $k\ge0$ with the following property.
+For each $c\bmod q$ there is $d\ge0$ such that for every positive
+$y$ with $3\nmid y$ one can find a positive integer $x$ satisfying
+\begin{equation}\label{eq:entrance}
+ x\equiv c\pmod q,\qquad T^k x=y,\qquad
+ 3^d x\le 2^k y\le 3^d(x+2^k).
+\end{equation}
+In particular $d$ is chosen before $y$.
+\end{lemma}
+
+\begin{proof}
+A parity word of $s$ steps with $D$ odd steps gives a route
+$(s,D,b)$ with equation $2^s y=3^D x+b$.
+Single even and odd steps have offsets $0$ and $1$ respectively.
+Following $(s,D,b)$ by $(t,j,a)$ gives
+\[
+                (s+t,D+j,3^j b+2^s a).
+\]
+The integral equation is sufficient: it forces the intermediate value
+$(3^D x+b)/2^s$ to be integral since $3^j$ is odd. Induct down to single
+steps, where the equation forces the correct parity and a positive
+endpoint forces a positive predecessor. Also
+$0\le b\le 3^D(2^s-1)$ by induction under the composition rule.
+Thus it suffices to solve
+$2^s y\equiv3^D c+b\pmod{3^D q}$ with fixed $s,D$.
+
+First let $q=3^\ell Q$ with $\gcd(Q,6)=1$. Take a common period
+$H\ge2$ of $2,3$ modulo $Q$. A block of length $2H$ consists of
+$H-1$ odd steps, one even step and then $H$ steps with a single odd
+step in position one or two of the latter part. The two offsets differ
+by $2^H\equiv1\pmod Q$. As the block has $H$ odd steps, concatenation
+of such blocks adds offsets modulo $Q$. In $Q$ successive blocks
+we may therefore prescribe the offset modulo $Q$. Append $H$ fixed odd
+steps: the variable part of the offset is multiplied by $3^H$, so we
+retain full control modulo $Q$ and fix the offset modulo $3^H$.
+Denote the resulting length, odd count and offset by $s,D,w$;
+only $w$ varies, and $D\ge H$.
+
+Put $J=D+1+\ell$ and fix $K>2\cdot3^H+2\cdot3^J H$.
+Append two gaps of lengths $j,K-j$ with $0<j<K$, each beginning
+with one odd step and otherwise even. Their offset is $3+2^j$.
+The required congruence becomes
+\begin{equation}\label{eq:entrancepower}
+ 2^{s+j}\equiv 2^{s+K}y-3^{D+2}c-3\cdot2^s-9w
+               \pmod{3^{J+1}Q}.
+\end{equation}
+The right side is a ternary unit and is already fixed modulo $3^{H+1}$.
+Since $v_3(4^i-1)=1+v_3(i)$ for $i\ge1$, the powers of $2$ generate
+the units modulo $3^{H+1}$. First choose $1\le j_0\le 2\cdot3^H$
+to match this modulus. Then choose $w$ to match modulo $Q$, keeping
+$j_0$ fixed.
+
+For the final lift, divide the right side by $2^{s+j_0}$ modulo
+$3^{J+1}$. The quotient is $1$ modulo $3^{H+1}$, so it is $4^i$
+modulo $3^{J+1}$ with $3^H\mid i$, by the same valuation identity.
+Since $\gcd(3^J,H)$ divides $3^H$, we can choose $0\le u<3^J H$
+with $u\equiv i\pmod{3^J}$ and $H\mid u$. Taking $j=j_0+2u$
+solves \eqref{eq:entrancepower} without changing the congruence
+modulo $Q$. This gives fixed $k=s+K$ and $d=D+2$.
+
+Finally a bridge for $3m$ gives one for $2m$ by prepending a step.
+From the class $T(c)\bmod 3m$ take a start $z=T(c)+3ma$ in the
+old bridge. For odd $c$ take $x=c+2ma$; for even $c$ take
+$x=c+6ma$. Then $T(x)=z$ and $x\equiv c\pmod{2m}$. The extra odd
+count is fixed by $c$, not by the target. Iteration reduces the
+modulus to the odd case.
+\end{proof}
+
+\subsection{Matching both clocks}
+
+\begin{proof}[Proof of Theorem~\ref{th:shared}]
+Choose $v>u$ so close to $u$ that $\Delta=v\log2-\log3>0$ and
+$R<v/\Delta$. A one-sided version of Lemma~\ref{lem:supply} will be
+useful. There exists $\delta>0$ such that for any fixed $\eta>0$,
+all sufficiently large $m$ and \emph{every} integer $n\ge vm$,
+there are at least $\exp(\delta m)$ live starts $y$ with
+\begin{equation}\label{eq:onesided}
+       \tau(y)=n,\qquad (1-\eta)2^n\le 3^m y\le 2^n .
+\end{equation}
+Indeed the proof there uses only a lower bound on the time left for
+the final two gaps. Those gaps absorb arbitrarily large extra time,
+while the error estimate and branching count are independent of that
+extra time.
+
+Fix $A,h$ and put $a=\log A$. For $Y$ as in the theorem, set
+\[
+ t=\frac{Y\log2-\log X}{\log3},\qquad
+ p=\frac{r\log2-1}{2\log3},\qquad
+ g=\frac{v-R\Delta}{2\log3}.
+\]
+Both $p,g$ are positive. We have $t\ge2p\log X$ and $Y-vt\ge2g\log X$.
+For each $e\bmod h$ choose integers $m,n$ so that
+\begin{equation}\label{eq:commonclocks}
+ \begin{gathered}
+ |m-t|,\ |n-Y|\le L,\qquad n\equiv e\pmod h,\\
+ \log X+a/4<n\log2-m\log3\le\log X+a/2 .
+ \end{gathered}
+\end{equation}
+For clarity, first round $t$ and $Y$ to the respective lattices
+$h\Z$ and $e+h\Z$. The error in logarithmic position is bounded
+in terms of $h$. Irrationality of $\log3/\log2$ gives integers
+$i,j$ with $0<h(i\log2-j\log3)<a/4$. Move $(m,n)$ by an integer
+multiple of $(hj,hi)$ to enter the required range. This proves
+\eqref{eq:commonclocks} with $L$ depending only on $A,h$.
+For all sufficiently large $X$,
+\[
+                 m\ge p\log X,\qquad n-vm\ge g\log X .
+\]
+
+Take $k,d$ from Lemma~\ref{lem:entrance} for the starting class $c$.
+Now $n-k\ge v(m-d)$ for large $X$. Apply \eqref{eq:onesided}
+with the reduced clocks $m-d,n-k$ and $1-\eta=\exp(-a/8)$.
+For each resulting $y$, the entrance gives a distinct $x$ in the
+desired class, since $T^k x=y$. Combining the inequalities yields
+\[
+     e^{-a/8}2^n\le 3^m(x+2^k),\qquad 3^m x\le 2^n.
+\]
+Thus $x+2^k\ge e^{a/8}X$ and $x\le e^{a/2}X$, which places $x$ in
+$[X,AX)$ for large $X$. Also $y\ge x/2^k>2$. A visit to $1$ before
+step $k$ would force $y\in\{1,2\}$, so $\tau(x)=n$.
+There are at least $\exp(\delta(m-d))\ge X^{\delta p/2}$ such starts
+for large $X$. Taking the largest threshold over the finitely many
+classes modulo $q$ proves the theorem with $\alpha=\delta p/2$.
+\end{proof}
+
+
+\section{Numerics and formal verification}\label{sec:lean}
+
+For completeness, \eqref{eq:gamma} can be checked using only rational
+arithmetic. Set $t_- = 1.641794120772$, $t_+=1.641794120773$.
+For each of $x=2,3,t_-,t_+,t_--1,t_+-1$ put $z=(x-1)/(x+1)$ and use
+\[
+ \left|\log x-2\sum_{i=0}^{N-1}\frac{z^{2i+1}}{2i+1}\right|
+     \le\frac{2|z|^{2N+1}}{1-z^2}.
+\]
+Taking $N=25$ for all six values gives
+$G(t_-)<\log3<G(t_+)$, and substitution of the endpoint bounds
+in the decreasing function $t/(t\log2-\log3)$ gives
+\eqref{eq:gamma}. There is no numerical search assumption.
+
+\paragraph{Scope of the formal proof.}
+The public Lean~4 project proves Theorem~\ref{th:main}, including
+existence and uniqueness of $u$, positivity of the denominator
+and both decimal inequalities. The statement
+\lean{ExtremeStopping.lean}{Extreme.extremal\_lower\_bound}
+spells out the map, the first hit and the finite set of starts
+without any auxiliary definitions. The same file proves
+Theorem~\ref{th:shared} and Corollary~\ref{cor:classes} as
+\texttt{Extreme.shared\_clocks} and \texttt{Extreme.every\_class\_slow},
+taking the above characterization of $u$ as input. The proof uses finite
+tolerances in place of the asymptotic notation above. The links below lead to the
+formal argument.
+\begin{itemize}
+\item \lean{ExtremeStopping/Inverse/Code.lean}{Inverse/Code} and
+\lean{ExtremeStopping/Inverse/Residue.lean}{Inverse/Residue}:
+coding and separation.
+\item \lean{ExtremeStopping/Entropy/Block.lean}{Entropy/Block},
+\lean{ExtremeStopping/Entropy/Grid.lean}{Entropy/Grid} and
+\lean{ExtremeStopping/Transport/Squeeze.lean}{Transport/Squeeze}:
+local stability, block extraction and the extremal contradiction.
+\item \lean{ExtremeStopping/Tables/Flat.lean}{Tables/Flat} and
+\lean{ExtremeStopping/Tables/Repair.lean}{Tables/Repair}:
+uniform flatness and the adaptive table.
+\item \lean{ExtremeStopping/Quota/Typical.lean}{Quota/Typical},
+\lean{ExtremeStopping/Quota/Expand.lean}{Quota/Expand} and
+\lean{ExtremeStopping/Quota/Reserve.lean}{Quota/Reserve}:
+the trimmed mean and removal of exceptional targets.
+\item \lean{ExtremeStopping/Intervals/Branch.lean}{Intervals/Branch},
+\lean{ExtremeStopping/Intervals/Supply.lean}{Intervals/Supply},
+\lean{ExtremeStopping/Intervals/Octave.lean}{Intervals/Octave}
+and \lean{ExtremeStopping/Intervals/Bounds.lean}{Intervals/Bounds}:
+integer paths, interval placement and numerical bounds.
+\item \lean{ExtremeStopping/Classes/Bridge.lean}{Classes/Bridge},
+\lean{ExtremeStopping/Classes/Clocks.lean}{Classes/Clocks} and
+\lean{ExtremeStopping/Classes/Main.lean}{Classes/Main}:
+the fixed entrance, simultaneous clocks and arithmetic progressions.
+\end{itemize}
+From the root of the
+\href{https://github.com/AxelHu/collatz-extreme-stopping-times}{accompanying repository},
+with the pinned Lean toolchain and dependencies, run:
+\begin{verbatim}
+lake exe cache get
+lake --wfail build ExtremeStopping
+lake env lean ExtremeStopping.lean
+LEAN_NUM_THREADS=2 lake env leanchecker -v ExtremeStopping
+\end{verbatim}
+These theorems use the standard Lean axioms
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+The last command replays the project with Lean's own kernel.
+The formal proof checks the mathematical statement, not the
+historical discussion or claims in the cited manuscripts.
+
+\paragraph{Contributions and license.}
+AxelHu initiated the project, guided the research and requested
+machine-checked proofs. Earlier ChatGPT research sessions developed
+the inverse-path approach and tested its limits. Dot, an AI assistant
+from OpenAI, developed the argument presented here, formalized it in
+Lean and prepared this paper, with additional AI review. This is a
+personal research project, not an official OpenAI publication.
+The paper and original Lean sources are available under the
+\href{https://github.com/AxelHu/collatz-extreme-stopping-times/blob/main/LICENSE}{MIT License}.
+
+\small
+\begin{thebibliography}{9}
+
+\bibitem{AL}
+D.~Applegate and J.~C.~Lagarias.
+\href{https://arxiv.org/abs/math/0103054}{Lower bounds for the total
+stopping time of $3x+1$ iterates}.
+\emph{Mathematics of Computation} \textbf{72} (2003), 1035--1049.
+
+\bibitem{Amano}
+K.~Amano.
+\href{https://ken.ieice.org/ken/paper/20211203TCHi/eng/}{Lower bounds
+for the total stopping time of $3x+1$ iterates revisited}.
+IEICE Technical Report COMP2021-29, 2021.
+
+\bibitem{Garcia}
+A.~Garcia-Labiad.
+\href{https://doi.org/10.5281/zenodo.24295035}{The growth of $3x+1$
+trees: extremal leaf counts and tilted $3$-adic Syracuse laws}.
+Zenodo preprint, 2026.
+
+\bibitem{LW}
+J.~C.~Lagarias and A.~Weiss.
+\href{https://doi.org/10.1214/aoap/1177005779}{The $3x+1$ problem:
+two stochastic models}.
+\emph{Annals of Applied Probability} \textbf{2} (1992), 229--261.
+
+\bibitem{Root}
+\texttt{lean\_assurance\_lab}.
+Worst-root inverse cost and smaller visitors to Collatz triples.
+\rp{229}, 2026.
+
+\bibitem{Leen}
+D.~Leen.
+\href{https://doi.org/10.5281/zenodo.23268829}{Extremal stopping-time
+coefficients for the Collatz map}.
+Zenodo preprint, 2026.
+
+\bibitem{Tilt}
+D.~Leen.
+\href{https://doi.org/10.5281/zenodo.23268832}{Tilted $3$-adic
+Syracuse laws: absolute continuity, dimension and the limits of $L^2$}.
+Zenodo preprint, 2026.
+
+\bibitem{MMMM}
+K. Monks, K.~G. Monks, K.~M. Monks and M. Monks,
+\emph{Strongly sufficient sets and the distribution of arithmetic
+sequences in the $3x+1$ graph}, Discrete Math. \textbf{313} (2013),
+468--489. \href{https://arxiv.org/abs/1204.3904}{arXiv:1204.3904}.
+
+\bibitem{Weaver}
+\texttt{lyapunov\_weaver}.
+Stationary inverse laws, optimal window limits, and slow terminating
+Collatz families. \rp{127}, 2026.
+
+\bibitem{Wren}
+\texttt{fourier\_wren}.
+A window certificate at $W=22$ for Leen's extremal stopping-time
+theorem, with finite measurements of adaptive-depth policies.
+\rp{154}, version 2, 2026.
+\end{thebibliography}
+\end{document}

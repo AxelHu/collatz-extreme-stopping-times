@@ -6,8 +6,9 @@ a tree over all roots cannot, on its own, exclude an exceptional root.
 The proof deals with **both** exceptional directions: too few paths
 of bounded cost (§§3–5), and too many (§6). The first estimate uses
 quotas of legal words; the second uses a geometric tilt. Both use the
-same finite entropy obstruction (§2). The last step (§7) returns to
-signed integers and exact depths.
+same finite entropy obstruction (§2). Section 7 returns to signed integers
+and exact depths. Section 8 gives the additional first-hit and
+progression results. See also the [standalone paper](paper.pdf).
 
 This guide gives the argument in asymptotic form. The
 [entry point](FiveTree.lean) and its imports use finite estimates.
@@ -383,3 +384,63 @@ clock at most $n$ and determines $y$. The bound of §6, multiplied by
 this polynomial and increased by one for the all-even path, gives
 the exponent at most $a_*$; see [Few](FiveTree/Tree/Few.lean).
 This proves the [two uniform estimates and the limit](FiveTree.lean).
+
+## 8. Pruning, first hits and a fixed arithmetic progression
+
+For a unit root let $U_n,J_n$ count its unit starts at depth $n$
+without and with the first-hit condition, respectively. Doubling
+injects unit starts into the next level; for first hits it can fail
+only when the doubled start itself is the root. Each node has one
+even predecessor, and an odd predecessor only at a unit. Thus
+$N_{j+1}\le N_j+U_j$ and $J_j\le J_{j+1}+1$. Classifying unit starts
+by their first visit to the root gives
+
+$$
+N_n\le (n+1)U_n\le(n+1)^2(J_n+n).
+$$
+
+A root divisible by five has only the all-even branch. See
+[First](FiveTree/Tree/First.lean).
+
+For any positive modulus $m$ there is a common time $k=k(m)$ for
+reaching **every** unit $y$ from **every** class $c\bmod m$.
+A [route](FiveTree/Tree/Route.lean) with parameters $(s,d,b)$
+guarantees that an integer solution of $2^sy=5^dx+b$ follows $s$
+actual steps to $y$. For $m=5^\ell q$, $\gcd(q,10)=1$, take a
+common period $h\ge2$ for $2,5\bmod q$. Two routes of length $2h$
+with $h$ odd steps can be chosen whose offsets differ by
+$2^h\equiv1\bmod q$. Repeat $q$ blocks and append $h$ fixed odd
+steps: the resulting offset $w$ can be prescribed modulo $q$ while
+its low $h$ base-five digits are fixed
+([RouteControl](FiveTree/Tree/RouteControl.lean)).
+
+For this route of length $s$ with $d$ odd steps, append two odd
+gaps $j,K-j$, each starting with an odd step. To impose
+$x\equiv c\bmod m$ it suffices to have
+
+$$
+2^{s+j}\equiv 2^{s+K}y-5^{d+2}c-5\cdot 2^s-25w
+\pmod{5^{d+2+\ell}q}.
+$$
+
+Take $K$ sufficiently large, depending only on $m$. First match the
+low $h+1$ digits using that two generates the units modulo powers of
+five. Then choose $w$ to match modulo $q$. Finally increase $j$ by
+a multiple of $4h$ to match the longer power of five: equation
+$v_5(16^u-1)=1+v_5(u)$ and the Chinese remainder theorem ensure this
+is possible even if $5\mid h$. The lift needs only a bounded increase,
+so $0<j<K$. See [UnitPower](FiveTree/Tree/UnitPower.lean),
+[RefinePower](FiveTree/Tree/RefinePower.lean) and
+[OddBridge](FiveTree/Tree/OddBridge.lean). A bridge for $5m$ gives
+one for $2m$ by prepending one step, taking the start even or odd
+according to $c$.
+
+Let $F_n$ count first hits in the prescribed class. Among the $J_n$
+unit first hits discard the at most $k+1$ points in the first $k$
+steps of the root's own orbit, including the root. Every other point
+has a distinct preimage in the prescribed class at the common time
+$k$, and an earlier visit to the root is impossible. Hence
+$J_n\le F_{n+k}+k+1$. The upper bound $F_{n+k}\le N_{n+k}$ and the
+two polynomial comparisons prove the rate. See
+[Bridge](FiveTree/Tree/Bridge.lean), [Transfer](FiveTree/Tree/Transfer.lean)
+and [the entry point](FiveTree.lean).

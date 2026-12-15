@@ -346,3 +346,49 @@ Then $n/\log b\to v/(v\log2-\log3)>c$ and $2^p\ge X^\alpha$ for
 a fixed $\alpha>0$ chosen before $A$. This
 [placement step](ExtremeStopping/Intervals/Octave.lean) completes
 the lower bound.
+
+## 7. Prescribing the time and the starting residue
+
+These two requirements can be separated. A
+[fixed-time entrance](ExtremeStopping/Classes/Bridge.lean) gives, for
+every modulus $q$, an integer $k$ and, for each class $c$, an integer
+$d$ such that every positive $y$ not divisible by 3 lifts to a start
+$x\equiv c\pmod q$ with
+
+$$
+T^k(x)=y,\qquad 3^d x\le 2^k y\le 3^d (x+2^k).
+$$
+
+The entrance time $k$ is fixed before the class, and $d$ before $y$.
+For odd $q=3^\ell Q$, two equal-length words of the same odd count
+have offsets differing by one modulo $Q$. Concatenation lets us
+select the desired offset there. A fixed tail and two adjustable gaps
+then lift the ternary congruence without changing either clock.
+Prepending a step reduces the even-modulus case to one with one less
+factor of two.
+
+Fix $1/\log 2<r\le R<\Gamma$. Choose $v>u$ sufficiently close to $u$
+that $R<v/(v\log2-\log3)$. Given a requested time
+$Y\in[r\log X,R\log X]$, the real clocks
+
+$$
+t=(Y\log 2-\log X)/\log 3,\qquad Y
+$$
+
+have $t$ and $Y-vt$ both at least a fixed positive multiple of
+$\log X$. [Bounded shifts](ExtremeStopping/Classes/Clocks.lean) place
+the integer clocks $m,n$ within a bounded distance of $t,Y$, with
+$n$ in the chosen time class and $n\log 2-m\log 3$ between
+$\log X+(\log A)/4$ and $\log X+(\log A)/2$. This uses no information
+about $q$.
+
+For each starting class, use the
+[one-sided supply](ExtremeStopping/Intervals/Supply.lean) of section 6
+at $m-d,n-k$. The arbitrary extra time fits in the last two gaps.
+Lift the resulting $y$ through the entrance. The interval margins
+absorb the additive error $2^k$. For large $X$, we have $y>2$, so no
+earlier hit of 1 during the entrance is possible. Distinct $y$ give
+distinct $x$ since $T^k$ is a function. This proves
+[the shared-clock theorem](ExtremeStopping/Classes/Main.lean) with one
+exponent for the whole slope range and a threshold that may depend on
+the starting modulus.

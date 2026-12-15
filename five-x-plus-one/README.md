@@ -1,5 +1,7 @@
 # Growth of the integer $5x+1$ preimage tree
 
+[Paper (PDF)](paper.pdf) · [LaTeX](paper.tex) · [Proof guide](Proof.md) · [Lean theorems](FiveTree.lean)
+
 For $x\in\mathbb Z$, set $T(x)=x/2$ when $x$ is even and
 $T(x)=(5x+1)/2$ when $x$ is odd. One application of **either** branch
 costs one step. Write $N_n(z)$ for the number of integers $x$ for which
@@ -17,6 +19,14 @@ $\log(6/5)$. This gives the assertion in Kontorovich and Lagarias,
 Conjecture 7.1, equations (7.9), (7.11) and (7.13). No priority claim
 is intended.
 
+**First hits in arithmetic progressions.** Fix any positive modulus
+$m$. The same rate holds if we count only starts $x\equiv c\pmod m$
+that reach $z$ **for the first time** at step $n$. The threshold can
+depend on $m$ and the desired accuracy, but not on $c$ or $z$.
+It also holds for the pruned tree ($5\nmid x$), with or without the
+first-hit condition. This is a statement about exponential rates, not
+asymptotic equality of counts in different classes.
+
 ## What is counted
 
 * The depth is **exactly** $n$. Revisits to the root are allowed.
@@ -31,12 +41,19 @@ is intended.
 
 ## Verification
 
-[FiveTree.lean](FiveTree.lean) contains both theorem statements.
+[FiveTree.lean](FiveTree.lean) is the entry point.
 `Five.uniform_fibres` gives a finite set with the exact membership
 equivalence and both exponential bounds, with one threshold for all
 eligible roots. `Five.growth_limit` states the limit directly, for
 every sequence of such roots. The [proof guide](Proof.md) explains
 the argument and links to the modules.
+
+Additional statements in the namespace `Five`:
+
+* `fixed_bridge`: one common time, depending only on the modulus, for reaching every unit from each class.
+* `uniform_progression` and `progression_limit`: first hits in a prescribed class, with both class and root allowed to vary with depth.
+* `uniform_pruned`: bounds for the two pruned counts.
+* `nonunit_preimages`: the explicit singleton when the root is divisible by five, including zero.
 
 Use Lean 4.29.0, with the Mathlib commit pinned in
 [lake-manifest.json](lake-manifest.json). From this directory:
@@ -48,11 +65,20 @@ lake env lean FiveTree.lean
 lake env leanchecker -v FiveTree
 ```
 
-The four axiom reports at the entry point list only standard Lean
+The nine axiom reports at the entry point list only standard Lean
 axioms: propositional extensionality, classical choice and quotient
 soundness. The last command replays project declarations using Lean's
 own kernel and assumes imported dependencies. It is not a second
 independent kernel implementation.
+
+To regenerate the paper with pdfLaTeX, run the following from this
+directory. Reproducing the exact PDF bytes also requires matching TeX
+and font versions.
+
+```sh
+export SOURCE_DATE_EPOCH=1797292800 FORCE_SOURCE_DATE=1
+for i in 1 2 3; do pdflatex -interaction=nonstopmode -halt-on-error paper.tex || exit 1; done
+```
 
 Related work on $3x+1$ includes preprints on
 [extremal leaf counts](https://doi.org/10.5281/zenodo.24295035) and

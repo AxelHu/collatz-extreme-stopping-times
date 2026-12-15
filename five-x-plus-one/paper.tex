@@ -1,0 +1,929 @@
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amsthm,amssymb,microtype}
+\usepackage[margin=28mm]{geometry}
+\usepackage{xcolor}
+\definecolor{deepblue}{RGB}{22,65,112}
+\usepackage[colorlinks=true,allcolors=deepblue]{hyperref}
+\hypersetup{pdftitle={Uniform growth of integer 5x+1 preimage trees},
+  pdfauthor={AxelHu, with Dot and earlier ChatGPT research sessions}}
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\numberwithin{equation}{section}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\N}{\mathbb N}
+\newcommand{\E}{\mathbb E}
+\newcommand{\av}{\operatorname{avg}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\lp}{\log^{+}}
+\newcommand{\dd}{\mathcal D}
+\newcommand{\NA}{a_*}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\Lean}[1]{\texttt{\detokenize{#1}}}
+\setlength{\emergencystretch}{1.3em}
+\title{Uniform growth of integer \texorpdfstring{$5x+1$}{5x+1} preimage trees}
+\author{AxelHu\\[2pt]\small with Dot and earlier ChatGPT research sessions}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+For the map taking even integers to $x/2$ and odd integers to $(5x+1)/2$,
+we prove that the number of depth-$n$ preimages of $z$ is
+$(6/5)^{n+o(n)}$, uniformly over all integers $z$ not divisible by five.
+This gives the limit, rather than just the limsup, in Conjecture~7.1 of
+Kontorovich and Lagarias. The rate is unchanged if one requires the
+\emph{first} visit to $z$ to occur at step $n$ and prescribes the
+starting class modulo any fixed positive integer.
+The proof uses finite entropy estimates to control both concentrations
+and shortages of inverse paths. A separate arithmetic construction
+joins every residue class to every eligible root in a common number
+of steps. The results have been formalized in Lean~4.
+\end{abstract}
+
+\section{Counting at a prescribed depth}
+
+Write
+\[
+ T(x)=
+ \begin{cases}x/2& x\ \text{even},\\
+ (5x+1)/2& x\ \text{odd},
+ \end{cases}
+ \qquad N_n(z)=\#\{x\in\Z:T^n x=z\},\qquad \NA=\log(6/5).
+\]
+Each branch costs one step. All logarithms are natural. A \emph{unit}
+means an integer not divisible by five. We count starting integers,
+not visits; in $N_n$ we do not exclude earlier visits to $z$.
+
+\begin{theorem}[Full tree]\label{thm:full}
+For every $\epsilon>0$ there is $n_0$ such that, for every $n\ge n_0$
+and every unit $z\in\Z$,
+\begin{equation}\label{eq:full}
+ e^{(\NA-\epsilon)n}\le N_n(z)\le e^{(\NA+\epsilon)n}.
+\end{equation}
+If $5\mid z$, the only preimage at depth $n$ is $2^n z$, for every $n\ge0$.
+\end{theorem}
+
+Kontorovich and Lagarias~\cite[\S7.5]{KL} use $N_n$ in (7.9) and its
+logarithmic limsup in (7.11). Their Theorem~7.5 gives an exact mean
+$(6/5)^n$ for a different count, the \emph{pruned} tree in (7.10),
+averaged over unit roots modulo $5^{n+1}$. An average need not describe
+even one specified root. Theorem~\ref{thm:full} proves their
+Conjecture~7.1, (7.13), and permits a different positive or negative
+unit root at each depth. We make no priority claim.
+
+For $m\ge1$ define the first-hit count in a residue class by
+\[
+ F_n(z;m,c)=\#\{x\in\Z:x\equiv c\pmod m,\ T^n x=z,\
+                       T^j x\ne z\text{ for }0\le j<n\}.
+\]
+Write $U_n(z)$ for the number of units counted by $N_n(z)$ and $J_n(z)$
+for the number of those units that first reach $z$ at step $n$.
+
+\begin{theorem}[Residue classes and first hits]\label{thm:progression}
+Fix $m\ge1$. The estimates \eqref{eq:full} hold with $F_n(z;m,c)$ in
+place of $N_n(z)$, uniformly in the unit $z$ and the class $c\bmod m$.
+They also hold for $U_n(z)$ and $J_n(z)$. Thus the logarithm of each
+count, divided by $n$, converges uniformly to $\NA$.
+\end{theorem}
+
+In particular, the same exponent holds for a class consisting entirely
+of multiples of five, as long as the \emph{root} is a unit. The theorem
+does not assert that the different classes have asymptotically equal
+counts. It concerns exact depth, not the number of integers of bounded
+height reaching a given root with no time limit
+\cite[Conjecture~7.2]{KL}. It implies neither a forward divergence
+statement nor convergence for the $3x+1$ map.
+
+\paragraph{Proof outline.}
+We encode paths by finite words whose cost is elapsed time. The legal
+words over a given string of base-five digits form its fibre.
+Concatenation converts the different prefix choices into translations
+of the suffix target. These translations are distinct at a common cost
+if the suffix is long enough.
+
+Section~\ref{sec:entropy} proves a finite-alphabet principle. An
+exceptional target would produce many translations preserving a nearly
+extremal score. Among such targets of maximal entropy rate, this forces
+nearly uniform blocks at a positive fraction of positions, contradicting
+a saving on uniform blocks. We apply the principle three times:
+to control concentrations in finite menus, to bound the worst mean
+cost of a prescribed quota of words, and to control a geometrically
+weighted sum. The first two applications give the lower bound; the last
+gives the upper bound. Section~\ref{sec:integer} translates both to
+actual integers. The proof of Theorem~\ref{thm:progression} in
+Section~\ref{sec:bridge} then uses only elementary arithmetic and
+Theorem~\ref{thm:full}.
+
+\section{Coding inverse paths}\label{sec:code}
+
+Inverting one odd step and the subsequent halvings of a forward path
+takes a target $z$ to $(2^g z-1)/5$ for some gap $g\ge1$, provided the
+quotient is integral. We separate the period of $2\bmod 5$ from the
+remaining phase. The following auxiliary code puts the phase at one end
+and the whole periods at the other. The precise correspondence with
+paths is proved in Section~\ref{sec:integer}.
+
+A letter $(k,e)$, with $k\ge0$ and $e\in\{0,1,2,3\}$, has cost
+$4k+1+e$. There is exactly one letter of each positive integer cost.
+For a word $w$ let $|w|$ denote its length, $S(w)$ its total cost and
+\[
+ \dd(\varnothing)=0,\qquad
+ \dd((k,e)w)=2^{S(w)+1+e}+5\dd(w).
+\]
+Put $G_n=\Z/5^n\Z$, identified with $\{0,\ldots,5^n-1\}$ when we
+need representatives. We read digits from low to high. A word of
+length $\ell$ is \emph{legal} at $x\in G_\ell$ if
+\begin{equation}\label{eq:legal}
+ 2^{S(w)}(1+5x)\equiv\dd(w)+5^\ell\pmod{5^{\ell+1}}.
+\end{equation}
+There is exactly one such $x$: the congruence holds modulo five by the
+definition of $\dd$, and the multiplier left after dividing by five
+is a unit. For a legal word define the integer
+\[
+ U_w(x)=\frac{2^{S(w)}(1+5x)-\dd(w)-5^\ell}{5^{\ell+1}},
+\]
+using the indicated representative of $x$.
+
+\begin{lemma}[Concatenation and separation]\label{lem:code}
+For $|w|=\ell$, $|v|=n$, the word $wv$ is legal at $x+5^\ell y$ if and
+only if $w$ is legal at $x$ and $v$ is legal at
+\begin{equation}\label{eq:shift}
+ U_w(x)+2^{S(w)}y\quad\text{in }G_n.
+\end{equation}
+If $2^s\le 5^n$, the residues $U_w(x)\bmod 5^n$ are distinct among legal
+words at $x$ of length $\ell$ and cost $s$.
+\end{lemma}
+
+\begin{proof}
+Induction gives
+$\dd(wv)=2^{S(v)}\dd(w)+5^\ell\dd(v)$.
+Reduce the legality condition for $wv$ modulo $5^{\ell+1}$, using
+$\dd(v)+5^n\equiv 2^{S(v)}\pmod5$, then substitute the definition
+of $U_w$ to obtain the equivalence.
+
+For $w=((k_i,e_i))_{i=1}^{\ell}$ the bias expands as
+\[
+ \dd(w)=\sum_{i=1}^{\ell} 5^{i-1}2^{b_i},
+ \quad b_i=1+e_i+\sum_{j>i}(4k_j+1+e_j).
+\]
+The exponents decrease strictly:
+$b_i-b_{i+1}=1+e_i+4k_{i+1}$. Since all coefficients are odd,
+the $2$-adic valuation gives $b_\ell$. Subtract its term and continue.
+These differences, $b_\ell=1+e_\ell$ and $S(w)-b_1=4k_1$ recover the
+word (the empty case is trivial). Moreover,
+$0\le\dd(w)<2^s5^\ell$, by bounding each $2^{b_i}$ by $2^s$ and summing
+the geometric series. Equal shifts would give equal biases modulo
+$5^{\ell+n+1}$, hence equal biases and equal words.
+\end{proof}
+
+\section{An obstruction to exceptional targets}\label{sec:entropy}
+
+We use Shannon entropy $H$ and mutual information $I$ in natural units,
+only on finite sets. Conditional quantities include the average over the
+conditioning variable, unless a particular value is specified.
+A block always consists of consecutive base-five digits.
+
+\subsection{Addition at many positions}
+
+\begin{lemma}\label{lem:add}
+Let $U,V$ take values in $G_n$, let $C$ be a finite label, and put
+$Z=U+V$. Suppose along a sequence $n\to\infty$ that, for fixed
+$\kappa>0$,
+\begin{equation}\label{eq:loss}
+ \begin{split}
+ H(U\mid C)&\ge\kappa n,\qquad I(U;V\mid C)=o(n),\\
+ H(Z\mid C)&\le H(V\mid C)+o(n).
+ \end{split}
+\end{equation}
+Fix $B\ge1$ and $\eta>0$. For every sufficiently large $n$ there is
+a grid of disjoint $B$-digit blocks, with less than $B$ digits omitted
+at either end, with the following property. Choose a full block uniformly
+from the grid and sample its history, consisting of $C$ and the lower
+digits of \emph{both} $U$ and $V$. With probability at least
+$\rho=\kappa/(8\log 5)$ the conditional law of the block of $Z$ is
+within total variation $\eta$ of uniform on $G_B$.
+\end{lemma}
+
+\begin{proof}
+First consider any partition into successive blocks, including the
+possibly shorter end blocks. Write $A_i$ for block $i$ of $A$ and
+$\cF_i=(C,U_{<i},V_{<i})$. Put
+\[
+ d_i=I(U_i;V_i\mid\cF_i),\qquad f_i=I(U_i;Z_i\mid\cF_i).
+\]
+The chain rule for $(U,V)$ and the fact that conditioning reduces
+entropy give
+\[
+ \sum_i d_i\le I(U;V\mid C),\qquad
+ \sum_i H(V_i\mid\cF_i)\ge H(V\mid C,U).
+\]
+The second inequality also holds with $U,V$ exchanged. The lower sum
+digits and the carry into the current block are determined by the history,
+so $\sum_i H(Z_i\mid\cF_i)\le H(Z\mid C)$. Given $U_i$ and the history,
+addition is a bijection from $V_i$ to $Z_i$. Therefore
+\[
+ f_i=d_i+H(Z_i\mid\cF_i)-H(V_i\mid\cF_i),\qquad
+ \sum_i(d_i+f_i)=o(n).
+\]
+These bounds are uniform over the partitions.
+
+For the one-digit partition the sum of the conditional entropies of the
+digits of $U$ is at least $\kappa n-o(n)$. Remove the last $B-1$ possible
+starting positions and average over the $B$ grid offsets. Some grid has
+mean conditional entropy at least $\kappa-o(1)$ for the \emph{first}
+digit of the full blocks of $U$. Indeed, its history at a block start
+is exactly the one-digit history there. Since a digit has entropy at
+most $\log5$, for large $n$ at least a fraction $\kappa/(4\log5)$
+of the block-history pairs have first-digit entropy at least $\kappa/4$.
+For any fixed positive tolerance, the fraction where the two local
+mutual informations at the sampled history exceed that tolerance in
+sum tends to zero.
+
+For completeness, consider a fixed history with both local informations
+zero. The addends in the block are independent, and the sum is independent
+of the first addend. Thus all translates of the second law by points of
+the support of the first law agree, with the carry fixed. Positive entropy
+in the first digit gives two such points differing by a unit. Their
+difference generates $G_B$, so the sum law is uniform. For fixed $B$,
+the probability simplex is compact and entropy continuous, including at
+zero masses. Consequently the lower bound $\kappa/4$ and sufficiently
+small local informations force distance at most $\eta$ from uniform.
+This proves the claim, with a fraction $\rho$ independent of $B$.
+\end{proof}
+
+\subsection{Scores and their extremal sets}
+
+A parameter $\theta$ specifies a deterministic score on strings. Write
+$P^\theta_j(x)$ for its value on the first $j$ digits of $x$. Assume
+$P^\theta_0=0$, and that increasing the length by one can increase the
+score by at most a common constant $K$. A decrease need not be bounded.
+Allow terminal lengths in an unbounded set $\mathcal L\subseteq\N$;
+all intermediate prefix scores are defined. Suppose that
+\[
+ a=\limsup_{\substack{j\to\infty\\ j\in\mathcal L}}
+     \frac1j\sup_{\theta,x\in G_j}P^\theta_j(x)>0 .
+\]
+Here and below the supremum is over parameters admitted at that length.
+At lengths in $\mathcal L$ a target is \emph{near maximal} if its score
+is at least $aj-o(j)$.
+
+\begin{proposition}[Saving and expansion]\label{prop:price}
+The following two properties are incompatible.
+
+\smallskip\noindent
+\emph{Saving.} There exists $g>0$ such that for arbitrarily small
+$\epsilon>0$ one can fix a width $B$ with the following uniform bounds.
+From any history of any parameter, the positive part of the next
+$B$-digit score increment is at most $(a+\epsilon)B$, and its average
+over a uniform next block is at most $(a-g)B$.
+
+\smallskip\noindent
+\emph{Expansion.} For each sequence of admissible lengths tending to
+infinity and parameters at those lengths, split the length as
+$\ell+n$ with $\ell,n\in\mathcal L$ and $\ell\asymp n$. The split and
+the low and high parameters depend only on the original length and
+parameter. For targets $x+5^\ell y$ of score at least
+$a(\ell+n)-o(n)$, the following hold uniformly:
+\begin{enumerate}
+\item $x$ has low score at least $a\ell-o(n)$.
+\item There is an extra label from a set of size $\exp(o(n))$.
+Given $C=(x,\text{label})$, map $y$ injectively to $V\in G_n$ and
+specify a menu $\cW_C\subseteq G_n$.
+\item For some fixed $\kappa>0$ a subset $W\subseteq\cW_C$ has
+\[
+ |W|\ge e^{\kappa n},\qquad
+ \log|\cW_C|-\log|W|=o(n).
+\]
+Every $u+V$, $u\in W$, has high score at least $an-o(n)$. The
+retained subset $W$, like the label, may depend on the full target.
+\end{enumerate}
+The estimates are required for every vanishing initial error per digit;
+the output errors per digit may vanish more slowly.
+\end{proposition}
+
+\begin{proof}
+For $\delta>0$ put
+$\cA^\theta_j(\delta)=\{x:P^\theta_j(x)\ge(a-\delta)j\}$. Set
+\[
+ R=\lim_{\delta\downarrow0}\ \limsup_{\substack{j\to\infty\\j\in\mathcal L}}
+        \frac1j\sup_\theta\log\max(1,|\cA^\theta_j(\delta)|).
+\]
+This lies in $[0,\log 5]$. Along some sequence of lengths and parameters
+we can sample a near-maximal target uniformly on a set of entropy
+$R(\ell+n)+o(n)$: take a diagonal sequence with $\delta\downarrow0$.
+If $R=0$, simply take singletons approaching the score limsup. Conversely,
+a law supported on near-maximal targets for one parameter per length
+has entropy at most $Rj+o(j)$, by first fixing $\delta$.
+
+Apply expansion to this law and make any deterministic choices allowed
+there. Since $H(C)\le R\ell+o(n)$ and $(C,V)$ recovers the full target,
+\[
+ H(V\mid C)\ge Rn-o(n).
+\]
+Given the full target, draw $U$ uniformly on the retained subset $W$.
+Then $H(U\mid C,V)=\E\log|W|\ge\kappa n$ whereas
+$H(U\mid C)\le\E\log|\cW_C|$. Thus $I(U;V\mid C)=o(n)$; independence
+has not been assumed. The sum $Z=U+V$ is near maximal for a single high
+parameter, so $H(Z\mid C)\le H(Z)\le Rn+o(n)$. This proves
+\eqref{eq:loss}.
+
+Choose $\epsilon<\min(1,\rho g/4)$ in the saving condition, then fix its
+width $B$. Apply Lemma~\ref{lem:add} with $\eta<g/(2(a+1))$.
+At every good block-history pair the lower digits of $Z$ are known.
+The conditional expected positive increment is at most $(a-g/2)B$,
+since the change of expectation from uniform is at most
+$\eta(a+\epsilon)B$. Elsewhere the cap $(a+\epsilon)B$ holds.
+Telescope, discarding negative increments and charging the end
+fragments at most $2KB$. It follows that
+\[
+ \E P_n^{\rm high}(Z)
+ \le (a+\epsilon-\rho g/2)n+O(B).
+\]
+This contradicts the high score lower bound. The order of choices matters:
+$\rho$ did not shrink when $B$ was chosen.
+\end{proof}
+
+\section{Uniform bounds on concentrations in finite menus}\label{sec:tables}
+
+Fix a width $d$, an integer $M\ge 5^d$ and a clock cap $L$. A menu is
+a set of $M$ distinct words of length $d$, all with the same cost at
+most $L$. A table is an ordered list of menus; their common costs may
+vary from one menu to the next. For the first $b$ menus take all
+concatenations of one word from each. Write
+\[
+ \rho_b(x)=
+ \frac{\#\{\text{these concatenations legal at }x\}}{(M/5^d)^b},
+ \qquad x\in G_{bd}.
+\]
+The empty table has density one. Every word is legal at one residue,
+so $\rho_b$ has mean one. For $\ell=bd$ and $n=md$,
+Lemma~\ref{lem:code} gives
+\begin{equation}\label{eq:book}
+ \rho_{b+m}(x+5^\ell y)=
+ \rho_b(x)\,\av_{w}\rho'_m(U_w(x)+2^s y),
+\end{equation}
+where $w$ ranges over legal low concatenations, $s$ is their common
+cost, and the prime denotes the tail table. If the low fibre is empty
+the left side vanishes. In particular the average over $y$ is $\rho_b(x)$.
+
+\begin{proposition}[Uniform table bound]\label{prop:book}
+For fixed $d,M,L$ as above, with $\lp t=\log\max(1,t)$ for $t\ge0$,
+\[
+ \sup_{\text{tables},\,x}\lp\rho_b(x)=o(b)\qquad(b\to\infty).
+\]
+\end{proposition}
+
+\begin{proof}
+Use the score $\lp\rho_{\lfloor j/d\rfloor}$ at digit $j$, keeping
+the target only through the last completed menu. Terminal lengths are
+multiples of $d$. A single menu increases the score by at most
+$d\log5$, by \eqref{eq:book}. Suppose the upper rate per digit is $a>0$.
+
+Take $B=md$ large. For a history ending at a menu boundary,
+\eqref{eq:book} caps the gain by the largest tail score of length $B$,
+at most $(a+\epsilon)B$. The positive gain is bounded by
+$\rho_{b+m}/\max(1,\rho_b)$ and hence has uniform-block mean at most
+one. If the history already contains $j<d$ digits of the next menu,
+the same pointwise cap holds. The mean bound increases by at most
+$5^j$, by conditioning the previous uniform $B$ digits on their first
+$j$ prescribed digits; the final $j$ new digits do not enter the score.
+Thus $g=a/2$ works for all sufficiently large $B$.
+
+For expansion split at a menu boundary with $n\ge Lb$ and
+$\ell\asymp n$. Such a cut can always be chosen at a fixed proportion,
+rounding down the low number of menus. Since the full density is at least
+$\exp(a(\ell+n)-o(n))$ and the tail densities are at most
+$\exp(an+o(n))$, the prefix density is at least $\exp(a\ell-o(n))$.
+By $M\ge 5^d$ the low fibre is at least this large.
+The upper bound $\rho_b(x)\le\exp(a\ell+o(n))$ likewise shows that
+the average in \eqref{eq:book} is at least $\exp(an-o(n))$.
+
+Here is the elementary selection estimate used also below. If nonnegative
+quantities bounded by $e^{Q+t}$ have mean at least $e^{Q-t}$, with
+$t\ge1$, the fraction at least $e^{Q-2t}$ is at least
+$(1-e^{-t})e^{-2t}$. Take $Q=an$ and $t=o(n)$ large enough to cover
+the errors. We keep a fraction $\exp(-o(n))$ of the legal prefixes.
+Their shifts are distinct since $2^s\le 2^{Lb}\le5^n$.
+Take $V=2^s y$, use the whole low fibre of shifts as the menu and use
+no extra label. Proposition~\ref{prop:price} now excludes $a>0$.
+\end{proof}
+
+Uniformity over tables will allow us to choose a table using the target
+itself. We will apply the pointwise bound to the resulting table, not
+condition the target on that choice and assume it is still uniform.
+
+\section{Buying a quota of cheap words}\label{sec:repair}
+
+\subsection{One paid change of a menu}
+
+Let $s\ge d\ge2$ and use all length-$d$ words of total cost $s$ whose
+first cost is one. There are $M=\binom{s-2}{d-2}$ such words; below we
+choose $M>5^d$. Put $N=5^d$. The identity
+\begin{equation}\label{eq:lte}
+ v_5(16^j-1)=1+v_5(j)\qquad(j\ge1)
+\end{equation}
+follows by the binomial theorem: raising a number $1+5^a u$, $a\ge1$,
+$5\nmid u$, to a fifth power increases $a$ by one, and raising it to
+a positive power prime to five leaves $a$ unchanged.
+
+For $0\le k<N$, increase the first cost by $4k$ and the second by
+$4(N-k)$ in every word of the menu. The words remain distinct.
+This costs $L_0=4N$ extra steps. In \eqref{eq:legal} the multiplier
+is unchanged modulo $5^{d+1}$ by \eqref{eq:lte}, while the bias changes
+by $2^s(16^{N-k}-1)$: only its first term changes, and that term was
+$2^s$. Thus the legal residue is translated by
+\begin{equation}\label{eq:translations}
+ (16^{N-k}-1)/5 \pmod N .
+\end{equation}
+These are all $N$ residues, by \eqref{eq:lte}. Given a prefix table of
+common total cost $S$, changing the next target block from $i$ to $j$
+changes every residual target by $2^S(j-i)$, independently of the hidden
+prefix word. Using precisely this translation in the next menu realizes
+at $j$ the unmodified extension count at $i$. If $i=j$, use the original
+menu at no charge. Only the next block is being matched.
+
+\begin{lemma}[Cost of a change]\label{lem:repair}
+Suppose $f\ge0$ has average one on $N$ points. Given $\tau>0$, set
+$\xi=\min(1/(2N),\tau/(4N^2))$ and $q=2/\xi$. One can choose a source
+$g(j)$ for each $j$ so that $f(g(j))>0$ and
+\[
+ \av_j\bigl(\ind_{g(j)\ne j}-q\log f(g(j))\bigr)\le\tau .
+\]
+\end{lemma}
+\begin{proof}
+If some value is at least $1+\xi$, always use its index:
+$q\log(1+\xi)\ge1$. Otherwise $1-(N-1)\xi\le f\le 1+\xi$, so leave all
+points unchanged. For $|u|\le1/2$, $\log(1+u)\ge u-2u^2$.
+Averaging with $u=f-1$ gives the bound $2qN^2\xi^2\le\tau$.
+\end{proof}
+
+Starting with density one, read a uniform target block by block.
+At any history of positive density let $f(i)$ be the density after
+the unmodified next menu divided by the current density, as a function
+of the next block $i$. Its mean is one by \eqref{eq:book}. Apply the
+lemma, using \eqref{eq:translations} for the observed $j$. Density
+remains positive. Write $T_b$ for the common total cost of the resulting
+table and $\rho_b$ for its density at the actual target. For every
+fixed $H\ge L_0$, summing the conditional inequalities gives
+\begin{equation}\label{eq:paid}
+ \E[T_b-Hq\log\rho_b]\le b(s+H\tau).
+\end{equation}
+Indeed each cost increase above $s$ is at most $H\ind_{g(j)\ne j}$,
+and the successive logarithmic ratios telescope. The menu cap $s+L_0$
+is independent of $H$ and $\tau$.
+
+\subsection{The typical mean price}
+
+Fix $0<\lambda<6\NA$. We have $6\NA<\log 4$ since $(6/5)^6<4$.
+Choose a large integer $D$ and take
+\[
+ d=D+2,\qquad s=6D+2,\qquad M=\binom{6D}{D}.
+\]
+In $(1+5)^{6D}$ the largest binomial term is $M5^{5D}$, as is seen by
+the ratio of consecutive terms. Consequently
+\[
+ 6^{6D}\le(6D+1)M5^{5D},\qquad
+ h:=\log(M/5^d)\ge 6D\NA-2\log5-\log(6D+1).
+\]
+Fix $D$ so large that $h>\lambda d$; in particular $M>5^d$ and $s/d<6$.
+
+Fix an integer $C\ge\max(77,s+L_0)$ and put
+$Q_\ell=\lceil e^{\lambda\ell}\rceil$. For every target $x\in G_\ell$
+there are at least $4^\ell\ge Q_\ell$ legal words of cost at most
+$C\ell$. Indeed, at each digit a letter $(k,0)$ is legal if
+$2\cdot16^k(1+5x)\equiv 2+5\pmod{25}$. By \eqref{eq:lte}, there is a
+solution $0\le k_0<5$, and $k_0+5i$ for $0\le i<4$ gives four choices
+of cost at most $77$. Continue at the residual target
+\eqref{eq:shift}. Define $P_\ell(x)$ to be the \emph{mean cost} of the
+cheapest $Q_\ell$ distinct legal words subject to the cap $C\ell$.
+Resolve ties deterministically. In particular $P_0=0$.
+
+\begin{lemma}\label{lem:typical}
+For uniform $x\in G_{bd}$,
+$\displaystyle\limsup_{b\to\infty}\frac{\E P_{bd}(x)}{bd}\le s/d$.
+\end{lemma}
+\begin{proof}
+Write $\sigma=(h-\lambda d)/2>0$. For large $b$ we have
+$\log Q_{bd}\le b(h-\sigma)$. Choose $H\ge L_0$ with $H\sigma\ge Cd$.
+The repaired table has $\rho_b e^{bh}$ legal words, all within the cap.
+If this meets the quota, $P_{bd}\le T_b$. If not,
+$\log\rho_b<-b\sigma$, so $-Hq\log\rho_b$ alone covers the fallback
+price $Cbd$. Thus in either case
+\[
+ P_{bd}\le T_b-Hq\log\rho_b+Hq\lp\rho_b .
+\]
+For fixed $\tau$ the last term is $o(b)$ by Proposition~\ref{prop:book},
+even for these adaptively selected tables. Apply \eqref{eq:paid}, divide
+by $bd$, take the limsup and then let $\tau\downarrow0$.
+\end{proof}
+
+\section{From a typical quota to every target}\label{sec:quota}
+
+\begin{proposition}\label{prop:uniform}
+At the parameters fixed above,
+$\displaystyle\limsup_{\ell\to\infty}\ \max_{x\in G_\ell}
+ P_\ell(x)/\ell\le s/d$.
+\end{proposition}
+
+\begin{proof}
+Take the selected low quota at $x$. For each such prefix $w$, take the
+selected high quota at its residual target for $y$. Concatenation gives
+$Q_\ell Q_n\ge Q_{\ell+n}$ different words within the combined cap.
+Keeping the cheapest $Q_{\ell+n}$ cannot increase their mean. Therefore
+\begin{equation}\label{eq:quota}
+ P_{\ell+n}(x+5^\ell y)-P_\ell(x)
+ \le\av_w P_n(U_w(x)+2^{S(w)}y).
+\end{equation}
+This is why we use a mean, not the price of the last word in the quota.
+
+Suppose the maximal upper rate $a$ is greater than $s/d$. Use $P_j$
+as score for all lengths. Its one-step gain is at most $C$. The
+right side of \eqref{eq:quota} is nonnegative, so bounds even the
+positive gain. For large $n$ it is at most $(a+\epsilon)n$, and its
+average over $y$ is exactly the average of $P_n$, since multiplication
+by any $2^{S(w)}$ permutes $G_n$. By Lemma~\ref{lem:typical}, taking $n$
+a sufficiently large multiple of $d$ gives the saving with
+$g=(a-s/d)/2$.
+
+Split at proportional lengths with $n\ge C\ell$. At a near-maximal
+target, \eqref{eq:quota} and the cap $an+o(n)$ on the right force
+$P_\ell(x)\ge a\ell-o(n)$. Conversely the upper bound $a\ell+o(n)$
+on the prefix forces the average on the right to be at least $an-o(n)$.
+At least half the summands are then at least $an-o(n)$, by applying
+Markov's inequality to the nonnegative deficiencies from the cap.
+Among these choose a common cost, retaining at least
+$Q_\ell/(2(C\ell+1))$ words. Reveal that cost as the extra label; the
+menu consists of all selected quota words at that cost, identified
+with their distinct shifts by Lemma~\ref{lem:code}. The retained shifts
+are exponentially numerous in $n$, and the logarithmic loss is
+$O(\log\ell)$. Multiplication of $y$ by the common power of two is
+injective. This verifies expansion and contradicts
+Proposition~\ref{prop:price}.
+\end{proof}
+
+\begin{corollary}\label{cor:cheap}
+For every $r<6\NA$, for all sufficiently large $\ell$ and every
+$x\in G_\ell$, there are at least $e^{r\ell}$ legal words of length
+$\ell$ and cost at most $6\ell$.
+\end{corollary}
+\begin{proof}
+Take $\max(0,r)<\lambda<6\NA$ and choose the parameters accordingly.
+Fix $s/d<u<6$. For large $\ell$ each quota has mean cost at most
+$u\ell$. A fraction at least $1-u/6$ has cost at most $6\ell$, and
+$(1-u/6)e^{\lambda\ell}\ge e^{r\ell}$ eventually.
+\end{proof}
+
+\section{A geometric weight for the upper bound}\label{sec:weighted}
+
+Put $t=5/6$. For an integer cutoff $k\ge1$, restrict each letter cost
+to be at most $k$, and let $\mu_k(\ell,x)$ be the sum of $t^{S(w)}$
+over the restricted legal words of length $\ell$ at $x$. The total
+weight over all words is at most
+$(\sum_{j\ge1}t^j)^\ell=5^\ell$. Thus the mean of $\mu_k$ over $G_\ell$
+is at most one. By Lemma~\ref{lem:code},
+\begin{equation}\label{eq:weight}
+ \mu_k(\ell+n,x+5^\ell y)
+ =\sum_w t^{S(w)}\mu_k(n,U_w(x)+2^{S(w)}y),
+\end{equation}
+over all restricted prefixes legal at $x$.
+
+\begin{proposition}\label{prop:weighted}
+Uniformly in the cutoff,
+$\displaystyle \sup_{k,x}\lp\mu_k(\ell,x)=o(\ell)$.
+\end{proposition}
+\begin{proof}
+Use $\lp\mu_k$ as score with parameter $k$. Suppose the maximal upper
+rate over all cutoffs is $a>0$. The gain is at most the maximum score
+at the increment length by \eqref{eq:weight}; in particular its
+one-digit bound is $\log5$. Its positive part is at most
+$\mu_k(\ell+n,x+5^\ell y)/\max(1,\mu_k(\ell,x))$. The mean of this
+ratio over $y$ is at most one by \eqref{eq:weight}. This proves saving.
+
+For expansion choose $64\ell\le n$ with $\ell\asymp n$. At a near-maximal
+target the full mass is at least $\exp(a(\ell+n)-o(n))$. All prefix
+and suffix masses are at most $\exp(a\ell+o(n))$ and $\exp(an+o(n))$,
+respectively. In particular the prefix mass at $x$ must be at least
+$\exp(a\ell-o(n))$. The total weight of prefixes of cost $>64\ell$
+is at most
+\[
+ (10/11)^{64\ell}\left(\sum_{j\ge1}(11/12)^j\right)^\ell
+ =\bigl(11(10/11)^{64}\bigr)^\ell\le1 .
+\]
+Their contribution to \eqref{eq:weight} is therefore negligible compared
+with the full mass. Some common cost $s\le64\ell$ contributes at least
+$\exp(a(\ell+n)-o(n))$, since the number of costs is only linear.
+
+Let $W_s$ be all legal restricted prefixes at this cost.
+Since an individual suffix mass is at most $\exp(an+o(n))$ and
+$t^s\le1$, we have $|W_s|\ge\exp(a\ell-o(n))$. Also
+$|W_s|t^s\le\mu_k(\ell,x)\le\exp(a\ell+o(n))$; hence the average
+suffix mass over $W_s$ is at least $\exp(an-o(n))$. The selection
+estimate in the proof of Proposition~\ref{prop:book} retains a fraction
+$\exp(-o(n))$ with suffix score at least $an-o(n)$. Label by $s$,
+take $V=2^s y$ and use the menu of shifts from $W_s$. They are distinct
+by the cut, so expansion follows. Proposition~\ref{prop:price} gives
+the contradiction.
+\end{proof}
+
+\begin{corollary}\label{cor:few}
+For all $0\le\ell\le n$ and all $x\in G_\ell$, the number of legal
+words at $x$ of length $\ell$ and total cost at most $n$ is at most
+$\exp(\NA n+o(n))$, uniformly as $n\to\infty$.
+\end{corollary}
+\begin{proof}
+Each such word occurs at cutoff $k=n$ with weight at least
+$t^n=e^{-\NA n}$. Apply Proposition~\ref{prop:weighted} at large
+$\ell$ and the trivial bound $\mu_k(\ell,x)\le5^\ell$ at bounded $\ell$.
+\end{proof}
+
+\section{Recovering signed integers at exact depth}\label{sec:integer}
+
+If $5\mid z$, an odd predecessor would require $2z\equiv1\pmod5$.
+Only doubling is possible and preserves divisibility by five.
+This proves the last part of Theorem~\ref{thm:full}, including $z=0$.
+
+Suppose now that $z$ is a unit. Choose $e\in\{0,1,2,3\}$ such that
+$2^{1+e}z\equiv1\pmod5$. For $k,r\ge0$ and a word $w$ of length $\ell$,
+consider the equations
+\begin{equation}\label{eq:path}
+ \begin{split}
+ n&=r+4k+S(w)+1+e,\\
+ 2^n z&=5^{\ell+1}y+2^r\bigl(2^{4k}\dd(w)+5^\ell\bigr).
+ \end{split}
+\end{equation}
+
+\begin{lemma}\label{lem:path}
+An integral solution of \eqref{eq:path} satisfies $T^n y=z$.
+Every path with at least one odd step admits this description.
+For fixed $k,r,w$ the indicated $y$ is integral if and only if $w$ is
+legal at
+\[
+ x=\frac{2^{1+e}z-1}{5}\pmod{5^\ell}.
+\]
+\end{lemma}
+\begin{proof}
+If $r>0$, parity forces $y$ even. Halve $y$ and reduce $r,n$ by one.
+If $r=0$, parity forces $y$ odd because $\dd(w)$ is even. When
+$w=v(j,f)$ is nonempty, use
+\[
+ 2^{4k}\dd(w)+5^\ell
+  = 2^{4k+1+f}\bigl(2^{4j}\dd(v)+5^{\ell-1}\bigr)+5^\ell .
+\]
+Substituting $2T(y)=5y+1$ and dividing by two gives
+\eqref{eq:path} for $T(y)$, $n-1$, the word $v$, and the pair
+$(j,4k+f)$ in place of $(k,0)$. With the empty word and $r=0$ the
+equation is $2^n z=5y+1$, giving one odd step and $n-1$ halvings.
+
+Conversely, trace a path from $z$ backwards. Before the first odd
+predecessor all inverse steps double. Write the number of these
+doublings as $4k+e$; integrality of that odd predecessor forces the
+stated phase. This is \eqref{eq:path} with the empty word and $r=0$.
+An additional even predecessor increases $r$ by one. For an odd
+predecessor append $(k,r\bmod4)$ to the word and replace $(k,r)$ by
+$(\lfloor r/4\rfloor,0)$. These are precisely the reverse substitutions.
+No sign restriction was used.
+
+Finally, reduce the second equation of \eqref{eq:path} modulo
+$5^{\ell+1}$, cancel $2^{r+4k}$, and use
+$2^{4k}5^\ell\equiv5^\ell\pmod{5^{\ell+1}}$. The resulting condition
+is exactly \eqref{eq:legal} at the displayed $x$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:full} for unit roots]
+For the lower bound put $\ell=\lfloor(n-4)/6\rfloor$ and use the words
+of Corollary~\ref{cor:cheap} at the target in Lemma~\ref{lem:path}.
+Take $k=0$ and first use $r=0$: each word gives an odd start at depth
+$S(w)+1+e\le n$. Double this start $r=n-S(w)-1-e$ times to reach depth
+exactly $n$. Equal resulting starts would have equal $2$-adic valuations,
+hence equal padding $r$, equal costs, and by \eqref{eq:path} equal
+biases. Lemma~\ref{lem:code}'s recovery argument gives identical words.
+Thus the lower exponential rate is at least $r'/6$ for every
+$r'<6\NA$, uniformly in $z$.
+
+For the upper bound, the all-even path gives just $2^nz$.
+The other paths have at most $4(n+1)^3$ tuples $(e,k,r,\ell)$.
+For each tuple the word is legal at a prescribed target and costs at
+most $n$, and it determines at most one starting integer. Apply
+Corollary~\ref{cor:few}. The polynomial factor and the single additional
+point do not change the upper exponential rate.
+\end{proof}
+
+\section{First hits in every arithmetic progression}\label{sec:bridge}
+
+Our task is to prescribe a starting residue without losing control of
+the exact time. For comparison, Monks, Monks, Monks and Monks
+\cite[Theorem~4.1]{MMMM} bound the number of odd inverse steps needed to
+reach a specified progression for the $3x+1$ map. Here we work with
+$5x+1$ and prescribe a single elapsed time for all classes and roots.
+
+\begin{proposition}[A common time]\label{prop:bridge}
+For each $m\ge1$ there is $k=k(m)$ such that for every unit $y$ and
+every $c\in\Z$ there is an integer $x$ satisfying
+\[
+ x\equiv c\pmod m,\qquad T^k x=y .
+\]
+\end{proposition}
+
+\subsection{Controlling the part prime to ten}
+
+Call $(s,d,b)$ a \emph{route} if, for all integers $x,y$,
+\[
+ 2^s y=5^d x+b\quad\Longrightarrow\quad T^s x=y.
+\]
+An even step gives $(1,0,0)$ and an odd step gives $(1,1,1)$;
+the latter equation itself forces odd parity. A route $(s,d,b)$
+followed by $(u,r,c)$ gives
+\begin{equation}\label{eq:compose}
+ (s+u,d+r,5^r b+2^s c).
+\end{equation}
+Indeed $2^s(2^u y-c)=5^r(5^d x+b)$ forces
+$z=(5^d x+b)/2^s$ integral; the two equations apply in succession.
+In particular, to reach $y$ from $x\equiv c\pmod m$ along a route it
+suffices that
+\begin{equation}\label{eq:route}
+ 2^s y\equiv 5^d c+b\pmod{5^d m}.
+\end{equation}
+Taking $x=c+mt$ supplies the required integer for a suitable $t$.
+
+\begin{lemma}\label{lem:offset}
+Let $q\ge1$ be coprime to ten. Choose $h\ge2$ with
+$2^h\equiv 5^h\equiv1\pmod q$. There are fixed $s,d$ with $d\ge h$
+and an integer $b$ such that for every $a\bmod q$ there is a route
+$(s,d,w)$ with
+\[
+ w\equiv a\pmod q,\qquad w\equiv b\pmod{5^h}.
+\]
+\end{lemma}
+\begin{proof}
+Take $h-1$ odd steps and one even step. Follow them by $h$ steps
+with exactly one odd step, in either first or second position.
+The two final $h$-step offsets are $1$ and $2$, so by
+\eqref{eq:compose} the two complete offsets differ by $2^h\equiv1\pmod q$.
+Each complete block has length $2h$ and $h$ odd steps.
+Modulo $q$ concatenation of these blocks just adds their offsets.
+Among $q$ successive blocks, varying how many use the second choice
+gives every class. Append $h$ fixed odd steps. This multiplies the
+variable offset by $5^h$ and adds a fixed integer, preserving full
+coverage modulo $q$ and fixing the offset modulo $5^h$.
+\end{proof}
+
+\subsection{Lifting without changing the other period}
+
+\begin{lemma}\label{lem:power}
+If $h\ge1$, $R\ge h$ and $2^A\equiv z\pmod{5^{h+1}}$, there exists
+$0\le u<5^R h$ with $h\mid u$ such that
+\[
+ 2^{A+4u}\equiv z\pmod{5^{R+1}}.
+\]
+\end{lemma}
+\begin{proof}
+By \eqref{eq:lte}, $16$ has order $5^R$ modulo $5^{R+1}$.
+It therefore generates all units congruent to one modulo five.
+Write $z2^{-A}\equiv16^v\pmod{5^{R+1}}$. Reduction modulo $5^{h+1}$
+gives $5^h\mid v$. Since $\gcd(5^R,h)$ is a power of five dividing
+$h$, it divides $5^h$. The congruences $u\equiv v\pmod{5^R}$ and
+$u\equiv0\pmod h$ are compatible. The Chinese remainder theorem gives
+a representative below $5^R h$. This argument allows $5\mid h$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:bridge}]
+First take $m=5^\ell q$ with $\gcd(q,10)=1$ and choose $h,s,d,b$
+as in Lemma~\ref{lem:offset}. Put $R=d+1+\ell$ and fix, before seeing
+$y,c$, an integer
+\[
+ K>4\cdot5^h+4\cdot5^R h .
+\]
+After the route of that lemma, use two successive gaps $j,K-j$,
+each consisting of one odd step followed by halvings. Their combined
+route is $(K,2,5+2^j)$ when $0<j<K$. By \eqref{eq:compose} and
+\eqref{eq:route}, the desired congruence is
+\begin{equation}\label{eq:master}
+ 2^{s+j}\equiv D-25w\pmod{5^{R+1}q},\qquad
+ D=2^{s+K}y-5^{d+2}c-5\cdot 2^s.
+\end{equation}
+The right side is a unit modulo five. Because $2$ has order four
+modulo five and $16$ has order $5^h$ modulo $5^{h+1}$, choose
+$1\le e\le4\cdot5^h$ with $2^{s+e}\equiv D-25b\pmod{5^{h+1}}$.
+Now prescribe $25w\equiv D-2^{s+e}\pmod q$ using
+Lemma~\ref{lem:offset}. Its low congruence $w\equiv b\pmod{5^h}$ ensures
+that $2^{s+e}\equiv D-25w\pmod{5^{h+1}}$ still holds.
+Apply Lemma~\ref{lem:power} with $A=s+e$ and set $j=e+4u$.
+This preserves the congruence modulo $q$ since $h\mid u$.
+We obtain \eqref{eq:master} with $0<j<K$, giving the common time $s+K$.
+
+For the factor two, a common time $k$ for modulus $5m$ gives a common
+time $k+1$ for modulus $2m$. Find $w=T(c)+5mt$ reaching $y$ in $k$
+steps. If $c$ is odd take $x=c+2mt$, and if $c$ is even take
+$x=c+10mt$. In both cases $x\equiv c\pmod{2m}$ and $T(x)=w$.
+Repeated use reduces the assertion to an odd modulus.
+\end{proof}
+
+\subsection{Removing returns and pruning}
+
+\begin{proof}[Proof of Theorem~\ref{thm:progression}]
+Fix a unit $z$. Doubling injects the units at depth $j$ into the units
+at depth $j+1$, so $U_j(z)$ is nondecreasing. Every integer has one
+even predecessor and at most one odd predecessor, the latter possible
+only at units. Hence $N_{j+1}(z)\le N_j(z)+U_j(z)$ and
+\begin{equation}\label{eq:pruned}
+ N_n(z)\le(n+1)U_n(z).
+\end{equation}
+For unit first hits, doubling can fail to extend the first-hit time by
+one only if the doubled starting integer equals $z$. This costs at most
+one point. Thus $J_j(z)\le J_{j+1}(z)+1$. Classifying the starts in
+$U_n(z)$ by their earliest visit gives
+\begin{equation}\label{eq:first}
+ U_n(z)\le\sum_{j=0}^n J_j(z)\le(n+1)(J_n(z)+n).
+\end{equation}
+
+Take $k=k(m)$ from Proposition~\ref{prop:bridge}. For each $y$ counted
+by $J_n(z)$, discard it if it lies in $\{T^i z:0\le i\le k\}$. For
+each remaining $y$ choose $x\equiv c\pmod m$ with $T^k x=y$.
+These $x$ are distinct. A visit to $z$ before step $k$ would put $y$
+in the discarded set, and a visit from step $k$ to step $k+n-1$
+would contradict the first-hit property of $y$. Therefore
+\[
+ J_n(z)\le F_{n+k}(z;m,c)+k+1.
+\]
+Together with \eqref{eq:pruned} and \eqref{eq:first} this gives the finite
+comparison
+\[
+ \frac{N_n(z)}{(n+1)^2}-n-k-1
+ \le F_{n+k}(z;m,c)\le N_{n+k}(z).
+\]
+Theorem~\ref{thm:full} and $\NA>0$ now give both asserted bounds,
+since a fixed shift and polynomial losses do not affect the rate.
+The same argument with \eqref{eq:pruned} and \eqref{eq:first} gives
+the two pruned counts.
+\end{proof}
+
+\section{Formalization and verification}\label{sec:verification}
+
+The \href{https://github.com/AxelHu/collatz-extreme-stopping-times/tree/main/five-x-plus-one}
+{accompanying Lean project} uses Lean~4.29.0 and a pinned Mathlib
+revision. Its entry point is \Lean{FiveTree.lean}. In the namespace
+\Lean{Five}, \Lean{uniform_fibres} and \Lean{growth_limit} state the full
+bounds and the limit for an arbitrary sequence of unit roots;
+\Lean{nonunit_preimages} handles all other roots. The common-time
+statement is \Lean{fixed_bridge}. The enhanced bounds are
+\Lean{uniform_progression} and \Lean{uniform_pruned};
+\Lean{progression_limit} states the limit with a moving root and class.
+
+The correspondence is at the level of the theorems. The Lean argument
+uses finite estimates with explicit tolerances in place of the asymptotic
+selections above. The directories \Lean{Inverse}, \Lean{Entropy} and
+\Lean{Transport} contain the coding and entropy arguments;
+\Lean{Tables}, \Lean{Quota} and \Lean{Weighted} contain the three score
+applications. The directory \Lean{Tree} handles the signed integer map,
+the exact-depth counts and the arithmetic progression argument.
+From the directory \Lean{five-x-plus-one}, with the dependencies
+available, the verification commands are
+\begin{verbatim}
+lake exe cache get
+lake --wfail build FiveTree
+lake env lean FiveTree.lean
+lake env leanchecker -v FiveTree
+\end{verbatim}
+The entry point prints nine axiom reports, each listing propositional
+extensionality, classical choice and quotient soundness. The last
+command replays project declarations in Lean's own kernel against the
+imports; it is not an independent implementation of that kernel.
+
+\paragraph{Credits and license.}
+AxelHu initiated and guided the project and requested machine-checked
+proofs. Earlier ChatGPT sessions developed the inverse-path approach.
+Dot, an AI assistant from OpenAI, adapted the entropy argument from the
+\href{https://github.com/AxelHu/collatz-extreme-stopping-times}
+{companion project on extreme finite $3x+1$ stopping times}, developed
+the weighted and integer arguments, and prepared and checked the
+formalization with additional AI review. This is a personal research
+project, not an official OpenAI publication. The original code and
+documentation are released under the MIT license; dependencies retain
+their own licenses.
+
+\begin{thebibliography}{9}
+\bibitem{KL}
+A.~V. Kontorovich and J.~C. Lagarias,
+\emph{Stochastic models for the $3x+1$ and $5x+1$ problems},
+in \emph{The Ultimate Challenge: The $3x+1$ Problem},
+Amer. Math. Soc., Providence, 2010, pp.~131--188.
+Numbering follows \href{https://arxiv.org/abs/0910.1944}{arXiv:0910.1944}.
+
+\bibitem{MMMM}
+K. Monks, K.~G. Monks, K.~M. Monks and M. Monks,
+\emph{Strongly sufficient sets and the distribution of arithmetic
+sequences in the $3x+1$ graph}, Discrete Math. \textbf{313} (2013),
+468--489. \href{https://arxiv.org/abs/1204.3904}{arXiv:1204.3904}.
+\end{thebibliography}
+\end{document}
